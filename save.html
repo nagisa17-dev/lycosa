@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이미지 저장</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 16px; text-align: center; color: #222; }
+  img { max-width: 100%; max-height: 120px; }
+  button { padding: 8px 16px; font-size: 14px; cursor: pointer; }
+  #other { padding: 4px 8px; font-size: 12px; }
+  #name { word-break: break-all; margin: 8px 0; }
+</style>
+</head>
+<body>
+<img id="preview" alt="" hidden>
+<div id="name"></div>
+<button id="main" autofocus hidden></button>
+<button id="other" hidden>다른 폴더 선택</button>
+<p id="status"></p>
+<script type="module" src="save.js"></script>
+</body>
+</html>

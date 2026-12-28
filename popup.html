@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Lycosa</title>
+<style>
+  body { font-family: system-ui, sans-serif; width: 320px; box-sizing: border-box; margin: 0; padding: 12px; color: #222; background: #fff; font-size: 13px; }
+  h1 { font-size: 15px; margin: 0; }
+  h2 { font-size: 13px; margin: 12px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; }
+  label { display: block; margin: 6px 0; }
+  select { max-width: 200px; }
+  .note { color: #666; font-size: 12px; }
+  #saved { position: fixed; top: 12px; right: 16px; color: green; }
+</style>
+</head>
+<body>
+<h1 id="title">Lycosa</h1>
+<div id="host" class="note"></div>
+<div id="saved" hidden>저장됨</div>
+
+<fieldset id="main" style="border: 0; margin: 0; padding: 0; min-width: 0;">
+  <h2>캡처</h2>
+  <button data-capture="full">전체 페이지</button>
+  <button data-capture="visible">보이는 영역</button>
+  <button data-capture="area">선택 영역</button>
+  <label>형식
+    <select id="captureFormat">
+      <option value="png">PNG</option>
+      <option value="jpg">JPG</option>
+      <option value="pdf">PDF</option>
+    </select>
+  </label>
+
+  <h2>이미지</h2>
+  <button id="panel">이미지 선택 패널</button>
+
+  <h2>Markdown</h2>
+  <button id="mdSave">MD 저장</button>
+  <button id="mdCopy">MD 복사</button>
+
+  <h2>드래그/우클릭 해제</h2>
+  <label><input type="checkbox" id="dragfree"> 이 사이트에서 해제</label>
+  <div class="note">단축키: <span id="shortcut"></span> <button id="editShortcut">단축키 변경</button></div>
+
+  <h2>User-Agent</h2>
+  <label>이 사이트 <select id="uaSite"></select></label>
+  <label>모든 사이트 <select id="uaGlobal"></select></label>
+</fieldset>
+
+<p><button id="options">설정</button></p>
+
+<script type="module" src="popup.js"></script>
+</body>
+</html>

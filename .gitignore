@@ -1,0 +1,6 @@
+# icon drafts kept locally only
+icons/draft-*.svg
+icons/preview.png
+
+__pycache__/
+*.pyc

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>Lycosa v2.2.1 설정</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; color: #222; background: #fff; }
+  h1 { font-size: 20px; }
+  h2 { font-size: 15px; margin-top: 24px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  label { display: block; margin: 6px 0; }
+  table { border-collapse: collapse; }
+  td { border: 1px solid #ddd; padding: 4px 12px; }
+  .note { color: #666; font-size: 12px; }
+  textarea { display: block; box-sizing: border-box; width: 100%; font-family: monospace; }
+  #saved { position: fixed; top: 12px; right: 16px; color: green; }
+</style>
+</head>
+<body>
+<h1>Lycosa v2.2.1 설정</h1>
+<div id="saved" hidden>저장됨</div>
+
+<h2>저장 방식</h2>
+<label><input type="radio" name="mode" value="folder"> 폴더 고정 (대화상자 없이 바로 저장)</label>
+<label><input type="radio" name="mode" value="dialog"> 매번 저장 대화상자 (마지막 위치에서 열림)</label>
+
+<h2>고정 폴더</h2>
+<div id="dirs"></div>
+<button id="addDir">폴더 추가</button>
+<p class="note">브라우저 보안상 폴더 이름만 표시됩니다. 확장 창을 모두 닫으면 권한이 풀려 다음 저장 때 허용 창이 한 번 뜹니다. 그 창에서 '방문할 때마다 허용'을 선택하면 이후 계속 유지됩니다. 다운로드/바탕화면/문서 폴더 자체는 선택할 수 없으니 하위 폴더를 고르세요. 선택하지 않은 폴더는 이미지 우클릭 메뉴에 따로 표시되어 바로 골라 저장할 수 있습니다.</p>
+
+<h2>원본 형식별 저장 형식</h2>
+<table id="map"></table>
+
+<h2>파일명 규칙</h2>
+<input type="text" id="nameRule">
+<p class="note">{name} 원본 파일명, {n} 순번(01, 02 ... 폴더에서 비어 있는 다음 번호), {date} 날짜(YYYYMMDD), {host} 페이지 도메인. 예: 상품명_{n}</p>
+
+<h2>원본 해상도로 받기</h2>
+<label><input type="checkbox" id="hires"> 저장할 때 썸네일 주소를 원본 주소로 바꿔서 받기 (실패하면 원래 주소로 저장)</label>
+<textarea id="hiresRules" rows="6" spellcheck="false"></textarea>
+<button id="resetRules">기본 규칙으로 되돌리기</button>
+<p class="note">한 줄에 하나씩 '정규식 => 바꿀 내용' 형식. 위에서부터 차례로 적용됩니다. 바꿀 내용을 비우면 해당 부분을 삭제합니다.</p>
+
+<h2>JPG/WebP 품질</h2>
+<input type="number" id="quality" min="1" max="100">
+
+<h2>캡처 저장 형식</h2>
+<select id="captureFormat">
+  <option value="png">PNG</option>
+  <option value="jpg">JPG</option>
+  <option value="pdf">PDF</option>
+</select>
+
+<h2>하위 폴더</h2>
+<select id="subfolder">
+  <option value="none">사용 안 함</option>
+  <option value="title">페이지 제목</option>
+  <option value="host">도메인</option>
+</select>
+<p class="note">고정 폴더 아래에 하위 폴더를 자동으로 만들어 저장합니다. 저장 대화상자 방식에는 적용되지 않습니다.</p>
+
+<h2>최소 이미지 크기</h2>
+<input type="number" id="minSize" min="0">
+<p class="note">일괄 저장과 이미지 선택 패널에서 가로 또는 세로가 이 값보다 작은 이미지를 제외합니다. (0 = 제한 없음)</p>
+
+<h2>User-Agent 템플릿</h2>
+<textarea id="uaTemplates" rows="8" spellcheck="false"></textarea>
+<button id="resetUa">기본 목록으로 되돌리기</button>
+<p class="note">한 줄에 하나씩 '이름 | User-Agent 문자열' 형식. 팝업에서 골라 사용합니다.</p>
+
+<h2>드래그/우클릭 해제 사이트</h2>
+<textarea id="dragfreeHosts" rows="5" spellcheck="false"></textarea>
+
+<script type="module" src="options.js"></script>
+</body>
+</html>

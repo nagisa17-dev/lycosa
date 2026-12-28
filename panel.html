@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>이미지 선택</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 0 16px 16px; color: #222; background: #fff; font-size: 13px; }
+  #toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: #fff; border-bottom: 1px solid #ddd; }
+  #minSize { width: 80px; }
+  #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
+  .tile { border: 1px solid #ddd; padding: 6px; text-align: center; cursor: pointer; }
+  .tile[hidden] { display: none; }
+  .tile input { display: block; margin: 0 0 4px; }
+  .tile img { width: 140px; height: 140px; object-fit: contain; }
+  .note { color: #666; font-size: 12px; }
+</style>
+</head>
+<body>
+<div id="toolbar">
+  <label>최소 크기(px) <input type="number" id="minSize" min="0"></label>
+  <button id="all">전체 선택</button>
+  <button id="none">전체 해제</button>
+  <span id="count"></span>
+  <button id="save">선택 저장</button>
+  <button id="copy">주소 복사</button>
+  <span id="status"></span>
+</div>
+<div id="grid"></div>
+
+<script type="module" src="panel.js"></script>
+</body>
+</html>

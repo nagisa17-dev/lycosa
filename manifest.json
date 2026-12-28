@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "Lycosa",
+  "version": "2.2.1",
+  "description": "이미지 형식 변환 저장, 페이지 캡처, Markdown 추출, 드래그 해제, User-Agent 전환",
+  "permissions": ["contextMenus", "storage", "scripting", "declarativeNetRequestWithHostAccess", "clipboardWrite"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "icons": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" },
+  "action": { "default_title": "Lycosa v2.2.1", "default_popup": "popup.html", "default_icon": { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png", "128": "icons/icon128.png" } },
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "content_scripts": [{ "matches": ["<all_urls>"], "js": ["content.js"], "all_frames": true, "run_at": "document_start" }],
+  "commands": {
+    "toggle-dragfree": { "suggested_key": { "default": "Alt+1" }, "description": "현재 사이트 드래그/우클릭 해제 켜기/끄기" },
+    "save-hover": { "suggested_key": { "default": "Alt+2" }, "description": "마우스가 올라간 이미지 저장" },
+    "capture-full": { "description": "전체 페이지 캡처" },
+    "markdown-save": { "description": "페이지를 Markdown 으로 저장" }
+  }
+}
