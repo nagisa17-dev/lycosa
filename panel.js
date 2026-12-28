@@ -1,5 +1,8 @@
 // 페이지 이미지를 격자로 보여주고 골라서 저장하거나 주소를 복사하는 선택 패널
-import { getSettings } from './common.js';
+import { getSettings, t, applyI18n } from './common.js';
+
+applyI18n();
+document.title = t('pTitle');
 
 const $ = (id) => document.getElementById(id);
 const tabId = Number(new URLSearchParams(location.search).get('tab'));
@@ -21,7 +24,7 @@ const tiles = urls.map((url) => {
     size.textContent = `${img.naturalWidth} x ${img.naturalHeight}`;
     filter();
   };
-  img.onerror = () => (size.textContent = '미리보기 실패');
+  img.onerror = () => (size.textContent = t('pPreviewFail'));
   img.src = url;
 
   tile.onclick = (e) => {
@@ -36,7 +39,7 @@ const visible = () => tiles.filter((t) => !t.tile.hidden);
 const selected = () => visible().filter((t) => t.box.checked).map((t) => t.url);
 
 function count() {
-  $('count').textContent = `선택 ${selected().length} / 전체 ${visible().length}`;
+  $('count').textContent = t('pCount', selected().length, visible().length);
 }
 
 function filter() {
@@ -61,19 +64,19 @@ $('save').onclick = async () => {
   const list = selected();
   if (!list.length) return;
   $('save').disabled = true;
-  $('status').textContent = '저장 중...';
+  $('status').textContent = t('pSaving');
   const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title });
   $('save').disabled = false;
-  $('status').textContent = `${res.saved}장 저장`
-    + (res.failed ? `, ${res.failed}장 실패` : '')
+  $('status').textContent = t('pSaved', res.saved)
+    + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
     + (res.error ? ` (${res.error})` : '');
 };
 
 $('copy').onclick = async () => {
   const list = selected();
   await navigator.clipboard.writeText(list.join('\n'));
-  $('status').textContent = `${list.length}개 복사`;
+  $('status').textContent = t('pCopied', list.length);
 };
 
-$('grid').replaceChildren(...(tiles.length ? tiles.map((t) => t.tile) : ['이미지를 찾지 못했습니다.']));
+$('grid').replaceChildren(...(tiles.length ? tiles.map((t) => t.tile) : [t('pEmpty')]));
 count();

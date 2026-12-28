@@ -4,7 +4,7 @@
 
 A Chrome extension (Manifest V3) for collecting things from web pages into your own folders: images in the format you want, page captures, and Markdown. It also removes the usual obstacles on the way: AVIF/WebP-only downloads, blocked right-click and text selection, and User-Agent based page switching.
 
-No build step, no dependencies, no network calls of its own. The UI is in Korean.
+No build step, no dependencies, no network calls of its own. The UI is in English and Korean, chosen by the browser language.
 
 [한국어 설명](#한국어)
 

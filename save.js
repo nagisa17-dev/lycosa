@@ -1,5 +1,8 @@
 // 사용자 클릭이 필요한 저장(폴더 선택, 권한 허용, 저장 대화상자)을 처리하는 창
-import { getSettings, saveSettings, idbGet, idbDel, getDirs, addDir, writeToDir, writeToFileHandle } from './common.js';
+import { getSettings, saveSettings, idbGet, idbDel, getDirs, addDir, writeToDir, writeToFileHandle, t, applyI18n } from './common.js';
+
+applyI18n();
+document.title = t('sTitle');
 
 const $ = (id) => document.getElementById(id);
 const settings = await getSettings();
@@ -17,7 +20,7 @@ async function run(action) {
       window.close();
     }
   } catch (e) {
-    $('status').textContent = e.name === 'AbortError' ? '취소됨' : e.message;
+    $('status').textContent = e.name === 'AbortError' ? t('sCancelled') : e.message;
   }
   $('main').disabled = $('other').disabled = false;
 }
@@ -36,7 +39,7 @@ async function pickDirAndSave() {
 
 async function allowAndSave() {
   if ((await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') {
-    $('status').textContent = '권한이 거부되었습니다.';
+    $('status').textContent = t('sDenied');
     return false;
   }
   await writeAll();
@@ -48,31 +51,31 @@ async function saveWithDialog() {
     id: 'imgsave',
     startIn: 'downloads',
     suggestedName: `${it.base.replaceAll('{n}', '01')}.${it.ext}`,
-    types: [{ description: `${it.ext.toUpperCase()} 파일`, accept: { [it.blob.type.split(';')[0].trim() || 'application/octet-stream']: [`.${it.ext}`] } }]
+    types: [{ description: t('sFileType', it.ext.toUpperCase()), accept: { [it.blob.type.split(';')[0].trim() || 'application/octet-stream']: [`.${it.ext}`] } }]
   });
   await writeToFileHandle(handle, it.blob);
 }
 
 if (!job) {
-  $('status').textContent = '저장할 이미지가 없습니다.';
+  $('status').textContent = t('sNothing');
 } else {
   const first = job.items[0];
   if (first.blob.type.startsWith('image/')) {
     $('preview').src = URL.createObjectURL(first.blob);
     $('preview').hidden = false;
   }
-  $('name').textContent = `${first.base.replaceAll('{n}', '01')}.${first.ext}` + (job.items.length > 1 ? ` 외 ${job.items.length - 1}장` : '');
+  $('name').textContent = `${first.base.replaceAll('{n}', '01')}.${first.ext}` + (job.items.length > 1 ? ` ${t('sMore', job.items.length - 1)}` : '');
 
-  let label = '저장 위치 선택';
+  let label = t('sPickLocation');
   let action = saveWithDialog;
   if (settings.mode === 'folder' || job.pickDir || job.folder) {
     if (dir && !job.pickDir) {
-      label = `"${dir.name}" 폴더 접근 허용 후 저장`;
+      label = t('sAllow', dir.name);
       action = allowAndSave;
       $('other').hidden = false;
       $('other').onclick = () => run(pickDirAndSave);
     } else {
-      label = '저장 폴더 선택';
+      label = t('sPickFolder');
       action = pickDirAndSave;
     }
   }

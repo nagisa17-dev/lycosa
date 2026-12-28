@@ -1,4 +1,11 @@
 // 설정, IndexedDB, 형식 판별, 변환, 파일 쓰기 공용 함수
+// 현재 언어의 문구. 치환값은 $1, $2 자리에 들어간다
+export const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String));
+// data-i18n 속성이 있는 요소에 문구를 채운다 (확장 페이지용)
+export function applyI18n() {
+  document.documentElement.lang = chrome.i18n.getUILanguage();
+  for (const el of document.querySelectorAll('[data-i18n]')) el.textContent = t(el.dataset.i18n);
+}
 // 썸네일 주소를 원본 주소로 바꾸는 기본 규칙: 아마존 크기 표기, Shopify _300x300, 쿼리 문자열 제거
 export const DEFAULT_RULES = [
   '(/images/I/[^./]+)\\.[^/]*(\\.\\w+)$ => $1$2',

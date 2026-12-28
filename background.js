@@ -6,6 +6,7 @@ import {
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
 import { syncUa } from './ua.js';
+import { t } from './common.js';
 
 let menuChain = Promise.resolve();
 
@@ -15,26 +16,26 @@ function buildMenus() {
     const [dirs, settings] = [await getDirs(), await getSettings()];
     await chrome.contextMenus.removeAll();
     const image = {
-      auto: '자동 형식으로 저장 (설정)',
-      png: 'PNG 로 저장',
-      jpg: 'JPG 로 저장',
-      webp: 'WebP 로 저장',
-      orig: '원본 그대로 저장'
+      auto: t('mAuto'),
+      png: t('mPng'),
+      jpg: t('mJpg'),
+      webp: t('mWebp'),
+      orig: t('mOrig')
     };
     dirs.forEach((d, i) => {
-      if (i !== settings.activeDir) image[`dir:${i}`] = `"${d.name}" 폴더에 저장 (이후 이 폴더로 고정)`;
+      if (i !== settings.activeDir) image[`dir:${i}`] = t('mDir', d.name);
     });
-    image.pick = '다른 폴더에 저장 (이후 이 폴더로 고정)';
+    image.pick = t('mPick');
     for (const [id, title] of Object.entries(image)) {
       chrome.contextMenus.create({ id, title, contexts: ['image'] });
     }
     const page = {
-      saveall: '하위 이미지 일괄 저장',
-      urls: '하위 이미지 주소 복사',
-      panel: '이미지 선택 패널',
-      'cap-full': '전체 페이지 캡처',
-      'cap-area': '선택 영역 캡처',
-      'md-save': '페이지를 Markdown 으로 저장'
+      saveall: t('mSaveAll'),
+      urls: t('mUrls'),
+      panel: t('mPanel'),
+      'cap-full': t('cmdCaptureFull'),
+      'cap-area': t('mCapArea'),
+      'md-save': t('cmdMarkdown')
     };
     for (const [id, title] of Object.entries(page)) {
       chrome.contextMenus.create({ id, title, contexts: ['all'] });
@@ -122,7 +123,7 @@ async function getSourceBlob(src, settings) {
     func: readAsDataUrl
   });
   const blob = result && await (await fetch(result)).blob();
-  if (!blob || !(await isImage(blob))) throw new Error('이미지를 가져오지 못했습니다.');
+  if (!blob || !(await isImage(blob))) throw new Error(t('eFetch'));
   return { blob, url: src.url };
 }
 
@@ -225,7 +226,7 @@ async function collect(tabId, frameId, whole, minSize, copy) {
   return result || [];
 }
 
-const NONE = '이미지 주소를 찾지 못했습니다. 확장 설치/갱신 전에 열린 탭이면 새로고침하세요.';
+const NONE = t('eNone');
 
 // 여러 주소를 자동 형식으로 고정 폴더에 저장한다 (저장 방식 설정과 무관하게 폴더에 저장)
 // page: { tabId, frameId, url, title }
@@ -260,7 +261,7 @@ async function saveAll(info, tab) {
   const urls = await collect(tab.id, info.frameId ?? 0, false, settings.minSize, false);
   if (!urls.length) throw new Error(NONE);
   const { failed } = await saveUrls(urls, { tabId: tab.id, frameId: info.frameId ?? 0, url: info.frameUrl || info.pageUrl || tab.url, title: tab.title });
-  if (failed) throw new Error(`${urls.length}장 중 ${failed}장을 받지 못했습니다.`);
+  if (failed) throw new Error(t('eBatch', urls.length, failed));
 }
 
 async function copyUrls(info, tab) {
@@ -289,7 +290,7 @@ function hoverImageUrl() {
 async function saveHover(tab) {
   const results = await chrome.scripting.executeScript({ target: { tabId: tab.id, allFrames: true }, func: hoverImageUrl });
   const hit = results.find((r) => r.result);
-  if (!hit) throw new Error('마우스 아래에서 이미지를 찾지 못했습니다.');
+  if (!hit) throw new Error(t('eNoHover'));
   await save({ menuItemId: 'auto', srcUrl: hit.result, frameId: hit.frameId }, tab);
 }
 
@@ -309,7 +310,7 @@ async function copyText(text) {
 
 async function markdown(tab, copy) {
   const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['md.js'] });
-  if (!result?.markdown) throw new Error('페이지 내용을 읽지 못했습니다.');
+  if (!result?.markdown) throw new Error(t('eNoContent'));
   if (copy) {
     await chrome.scripting.executeScript({ target: { tabId: tab.id }, args: [result.markdown], func: copyText });
     return flashBadge('MD');
@@ -320,7 +321,7 @@ async function markdown(tab, copy) {
 }
 
 async function toggleDragfree(tab) {
-  if (!/^https?:/i.test(tab.url || '')) throw new Error('이 페이지에서는 사용할 수 없습니다.');
+  if (!/^https?:/i.test(tab.url || '')) throw new Error(t('eUnavailable'));
   const host = new URL(tab.url).hostname;
   const settings = await getSettings();
   // 등록한 도메인은 하위 도메인에도 적용되므로 같은 기준으로 켜짐 여부를 본다

@@ -143,7 +143,7 @@
   const title = document.title.trim();
   const body = tidy(convert(source));
   const heading = body.startsWith('# ') && body.split('\n')[0].slice(2).trim() === title.replace(/\s+/g, ' ');
-  const source_line = `> 출처: ${location.href}`;
+  const source_line = `> ${chrome.i18n.getMessage('mdSource')}: ${location.href}`;
   // 본문이 제목 헤딩으로 시작하면 그 헤딩 아래에 출처만 넣는다
   const markdown = heading
     ? body.replace(/^.*/, (first) => `${first}\n\n${source_line}`)

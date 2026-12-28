@@ -1,5 +1,7 @@
 // 툴바 팝업: 캡처, 이미지 패널, Markdown, 드래그 해제, User-Agent 설정
-import { getSettings, saveSettings, parseUaTemplates } from './common.js';
+import { getSettings, saveSettings, parseUaTemplates, t, applyI18n } from './common.js';
+
+applyI18n();
 
 const $ = (id) => document.getElementById(id);
 const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -7,7 +9,7 @@ const host = /^https?:/.test(tab.url) ? new URL(tab.url).hostname : '';
 let timer;
 
 $('title').textContent = `Lycosa v${chrome.runtime.getManifest().version}`;
-$('host').textContent = host || '이 페이지에서는 사용할 수 없습니다.';
+$('host').textContent = host || t('eUnavailable');
 $('options').onclick = () => chrome.runtime.openOptionsPage();
 
 async function change(mutate) {
@@ -25,9 +27,9 @@ async function send(message) {
 }
 
 function fillUa(select, templates, value) {
-  select.add(new Option('기본값 (변경 안 함)', ''));
+  select.add(new Option(t('uUaDefault'), ''));
   for (const { name, ua } of templates) select.add(new Option(name, ua));
-  if (value && !templates.some((t) => t.ua === value)) select.add(new Option('사용자 지정', value));
+  if (value && !templates.some((t) => t.ua === value)) select.add(new Option(t('uUaCustom'), value));
   select.value = value;
 }
 
@@ -54,7 +56,7 @@ if (!host) {
     s.dragfreeHosts = $('dragfree').checked ? [...others, host] : others;
   });
   const commands = await chrome.commands.getAll();
-  $('shortcut').textContent = commands.find((c) => c.name === 'toggle-dragfree')?.shortcut || '미지정';
+  $('shortcut').textContent = commands.find((c) => c.name === 'toggle-dragfree')?.shortcut || t('uUnassigned');
   $('editShortcut').onclick = () => chrome.tabs.create({ url: 'chrome://extensions/shortcuts' });
 
   const templates = parseUaTemplates(settings.uaTemplates);

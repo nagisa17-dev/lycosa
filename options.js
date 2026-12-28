@@ -1,5 +1,8 @@
 // 저장 방식, 저장 폴더, 형식 매핑, 품질, 파일명, 원본 주소 규칙을 설정하는 옵션 페이지
-import { getSettings, saveSettings, DEFAULT_RULES, DEFAULT_UA, getDirs, addDir, removeDir, setActiveDir } from './common.js';
+import { getSettings, saveSettings, DEFAULT_RULES, DEFAULT_UA, getDirs, addDir, removeDir, setActiveDir, t, applyI18n } from './common.js';
+
+applyI18n();
+document.title = document.getElementById('title').textContent = t('oTitle', `Lycosa v${chrome.runtime.getManifest().version}`);
 
 const $ = (id) => document.getElementById(id);
 let settings = await getSettings();
@@ -31,10 +34,10 @@ async function showDirs() {
     label.append(radio, ` ${dir.name}`);
 
     const row = document.createElement('p');
-    row.append(label, ` (${granted ? '허용됨' : '재허용 필요'}) `);
+    row.append(label, ` (${granted ? t('oGranted') : t('oRegrant')}) `);
     if (!granted) {
       const grant = document.createElement('button');
-      grant.textContent = '접근 허용';
+      grant.textContent = t('oGrantBtn');
       grant.onclick = async () => {
         await dir.requestPermission({ mode: 'readwrite' });
         showDirs();
@@ -42,12 +45,12 @@ async function showDirs() {
       row.append(grant, ' ');
     }
     const del = document.createElement('button');
-    del.textContent = '삭제';
+    del.textContent = t('oDelete');
     del.onclick = () => changeDirs(() => removeDir(i));
     row.append(del);
     return row;
   }));
-  $('dirs').replaceChildren(...(rows.length ? rows : ['등록된 폴더가 없습니다.']));
+  $('dirs').replaceChildren(...(rows.length ? rows : [t('oNoDirs')]));
 }
 
 // 폴더 도우미가 activeDir 를 직접 바꾸므로 설정을 다시 읽는다
@@ -77,8 +80,8 @@ $('addDir').onclick = async () => {
   changeDirs(() => addDir(handle));
 };
 
-const formats = { avif: 'AVIF', webp: 'WebP', jpeg: 'JPEG', png: 'PNG', gif: 'GIF', bmp: 'BMP', svg: 'SVG', other: '기타' };
-const targets = { keep: '원본 유지', png: 'PNG', jpg: 'JPG', webp: 'WebP' };
+const formats = { avif: 'AVIF', webp: 'WebP', jpeg: 'JPEG', png: 'PNG', gif: 'GIF', bmp: 'BMP', svg: 'SVG', other: t('oOther') };
+const targets = { keep: t('oKeep'), png: 'PNG', jpg: 'JPG', webp: 'WebP' };
 for (const [fmt, label] of Object.entries(formats)) {
   const row = $('map').insertRow();
   row.insertCell().textContent = label;

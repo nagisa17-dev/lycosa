@@ -1,0 +1,311 @@
+{
+ "extDesc": {
+  "message": "이미지 형식 변환 저장, 페이지 캡처, Markdown 추출, 드래그 해제, User-Agent 전환"
+ },
+ "cmdDragfree": {
+  "message": "현재 사이트 드래그/우클릭 해제 켜기/끄기"
+ },
+ "cmdSaveHover": {
+  "message": "마우스가 올라간 이미지 저장"
+ },
+ "cmdCaptureFull": {
+  "message": "전체 페이지 캡처"
+ },
+ "cmdMarkdown": {
+  "message": "페이지를 Markdown 으로 저장"
+ },
+ "mAuto": {
+  "message": "자동 형식으로 저장 (설정)"
+ },
+ "mPng": {
+  "message": "PNG 로 저장"
+ },
+ "mJpg": {
+  "message": "JPG 로 저장"
+ },
+ "mWebp": {
+  "message": "WebP 로 저장"
+ },
+ "mOrig": {
+  "message": "원본 그대로 저장"
+ },
+ "mDir": {
+  "message": "\"$1\" 폴더에 저장 (이후 이 폴더로 고정)"
+ },
+ "mPick": {
+  "message": "다른 폴더에 저장 (이후 이 폴더로 고정)"
+ },
+ "mSaveAll": {
+  "message": "하위 이미지 일괄 저장"
+ },
+ "mUrls": {
+  "message": "하위 이미지 주소 복사"
+ },
+ "mPanel": {
+  "message": "이미지 선택 패널"
+ },
+ "mCapArea": {
+  "message": "선택 영역 캡처"
+ },
+ "eFetch": {
+  "message": "이미지를 가져오지 못했습니다."
+ },
+ "eNone": {
+  "message": "이미지 주소를 찾지 못했습니다. 확장 설치/갱신 전에 열린 탭이면 새로고침하세요."
+ },
+ "eBatch": {
+  "message": "$1장 중 $2장을 받지 못했습니다."
+ },
+ "eNoHover": {
+  "message": "마우스 아래에서 이미지를 찾지 못했습니다."
+ },
+ "eNoContent": {
+  "message": "페이지 내용을 읽지 못했습니다."
+ },
+ "eUnavailable": {
+  "message": "이 페이지에서는 사용할 수 없습니다."
+ },
+ "eTabChanged": {
+  "message": "캡처 중 다른 탭으로 바뀌어 중단했습니다."
+ },
+ "eBusy": {
+  "message": "이미 캡처가 진행 중입니다."
+ },
+ "eTruncated": {
+  "message": "페이지가 너무 길어 앞쪽 $1화면까지만 저장했습니다."
+ },
+ "errLabel": {
+  "message": "오류"
+ },
+ "mdSource": {
+  "message": "출처"
+ },
+ "saved": {
+  "message": "저장됨"
+ },
+ "oTitle": {
+  "message": "$1 설정"
+ },
+ "oMode": {
+  "message": "저장 방식"
+ },
+ "oModeFolder": {
+  "message": "폴더 고정 (대화상자 없이 바로 저장)"
+ },
+ "oModeDialog": {
+  "message": "매번 저장 대화상자 (마지막 위치에서 열림)"
+ },
+ "oDirs": {
+  "message": "고정 폴더"
+ },
+ "oAddDir": {
+  "message": "폴더 추가"
+ },
+ "oDirsNote": {
+  "message": "브라우저 보안상 폴더 이름만 표시됩니다. 확장 창을 모두 닫으면 권한이 풀려 다음 저장 때 허용 창이 한 번 뜹니다. 그 창에서 '방문할 때마다 허용'을 선택하면 이후 계속 유지됩니다. 다운로드/바탕화면/문서 폴더 자체는 선택할 수 없으니 하위 폴더를 고르세요. 선택하지 않은 폴더는 이미지 우클릭 메뉴에 따로 표시되어 바로 골라 저장할 수 있습니다."
+ },
+ "oMap": {
+  "message": "원본 형식별 저장 형식"
+ },
+ "oName": {
+  "message": "파일명 규칙"
+ },
+ "oNameNote": {
+  "message": "{name} 원본 파일명, {n} 순번(01, 02 ... 폴더에서 비어 있는 다음 번호), {date} 날짜(YYYYMMDD), {host} 페이지 도메인. 예: 상품명_{n}"
+ },
+ "oHires": {
+  "message": "원본 해상도로 받기"
+ },
+ "oHiresChk": {
+  "message": "저장할 때 썸네일 주소를 원본 주소로 바꿔서 받기 (실패하면 원래 주소로 저장)"
+ },
+ "oResetRules": {
+  "message": "기본 규칙으로 되돌리기"
+ },
+ "oRulesNote": {
+  "message": "한 줄에 하나씩 '정규식 => 바꿀 내용' 형식. 위에서부터 차례로 적용됩니다. 바꿀 내용을 비우면 해당 부분을 삭제합니다."
+ },
+ "oQuality": {
+  "message": "JPG/WebP 품질"
+ },
+ "oCapFmt": {
+  "message": "캡처 저장 형식"
+ },
+ "oSub": {
+  "message": "하위 폴더"
+ },
+ "oSubNone": {
+  "message": "사용 안 함"
+ },
+ "oSubTitle": {
+  "message": "페이지 제목"
+ },
+ "oSubHost": {
+  "message": "도메인"
+ },
+ "oSubNote": {
+  "message": "고정 폴더 아래에 하위 폴더를 자동으로 만들어 저장합니다. 저장 대화상자 방식에는 적용되지 않습니다."
+ },
+ "oMin": {
+  "message": "최소 이미지 크기"
+ },
+ "oMinNote": {
+  "message": "일괄 저장과 이미지 선택 패널에서 가로 또는 세로가 이 값보다 작은 이미지를 제외합니다. (0 = 제한 없음)"
+ },
+ "oUa": {
+  "message": "User-Agent 템플릿"
+ },
+ "oResetUa": {
+  "message": "기본 목록으로 되돌리기"
+ },
+ "oUaNote": {
+  "message": "한 줄에 하나씩 '이름 | User-Agent 문자열' 형식. 팝업에서 골라 사용합니다."
+ },
+ "oDragHosts": {
+  "message": "드래그/우클릭 해제 사이트"
+ },
+ "oGranted": {
+  "message": "허용됨"
+ },
+ "oRegrant": {
+  "message": "재허용 필요"
+ },
+ "oGrantBtn": {
+  "message": "접근 허용"
+ },
+ "oDelete": {
+  "message": "삭제"
+ },
+ "oNoDirs": {
+  "message": "등록된 폴더가 없습니다."
+ },
+ "oOther": {
+  "message": "기타"
+ },
+ "oKeep": {
+  "message": "원본 유지"
+ },
+ "pTitle": {
+  "message": "이미지 선택"
+ },
+ "pMin": {
+  "message": "최소 크기(px)"
+ },
+ "pAll": {
+  "message": "전체 선택"
+ },
+ "pNone": {
+  "message": "전체 해제"
+ },
+ "pSave": {
+  "message": "선택 저장"
+ },
+ "pCopy": {
+  "message": "주소 복사"
+ },
+ "pPreviewFail": {
+  "message": "미리보기 실패"
+ },
+ "pCount": {
+  "message": "선택 $1 / 전체 $2"
+ },
+ "pSaving": {
+  "message": "저장 중..."
+ },
+ "pSaved": {
+  "message": "$1장 저장"
+ },
+ "pFailed": {
+  "message": "$1장 실패"
+ },
+ "pCopied": {
+  "message": "$1개 복사"
+ },
+ "pEmpty": {
+  "message": "이미지를 찾지 못했습니다."
+ },
+ "uCapture": {
+  "message": "캡처"
+ },
+ "uFull": {
+  "message": "전체 페이지"
+ },
+ "uVisible": {
+  "message": "보이는 영역"
+ },
+ "uArea": {
+  "message": "선택 영역"
+ },
+ "uFormat": {
+  "message": "형식"
+ },
+ "uImages": {
+  "message": "이미지"
+ },
+ "uMdSave": {
+  "message": "MD 저장"
+ },
+ "uMdCopy": {
+  "message": "MD 복사"
+ },
+ "uDragfree": {
+  "message": "드래그/우클릭 해제"
+ },
+ "uDragChk": {
+  "message": "이 사이트에서 해제"
+ },
+ "uShortcut": {
+  "message": "단축키:"
+ },
+ "uEditShortcut": {
+  "message": "단축키 변경"
+ },
+ "uUaSite": {
+  "message": "이 사이트"
+ },
+ "uUaGlobal": {
+  "message": "모든 사이트"
+ },
+ "uOptions": {
+  "message": "설정"
+ },
+ "uUaDefault": {
+  "message": "기본값 (변경 안 함)"
+ },
+ "uUaCustom": {
+  "message": "사용자 지정"
+ },
+ "uUnassigned": {
+  "message": "미지정"
+ },
+ "sTitle": {
+  "message": "이미지 저장"
+ },
+ "sOther": {
+  "message": "다른 폴더 선택"
+ },
+ "sCancelled": {
+  "message": "취소됨"
+ },
+ "sDenied": {
+  "message": "권한이 거부되었습니다."
+ },
+ "sFileType": {
+  "message": "$1 파일"
+ },
+ "sNothing": {
+  "message": "저장할 이미지가 없습니다."
+ },
+ "sMore": {
+  "message": "외 $1장"
+ },
+ "sPickLocation": {
+  "message": "저장 위치 선택"
+ },
+ "sAllow": {
+  "message": "\"$1\" 폴더 접근 허용 후 저장"
+ },
+ "sPickFolder": {
+  "message": "저장 폴더 선택"
+ }
+}

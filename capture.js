@@ -1,5 +1,5 @@
 // 전체 페이지, 보이는 영역, 선택 영역을 캡처해 PNG/JPG/PDF 로 저장하는 서비스 워커 모듈
-import { getSettings, sanitize } from './common.js';
+import { getSettings, sanitize, t } from './common.js';
 import { deliver, flashBadge, subFolder } from './sw-util.js';
 import { buildPdf } from './pdf.js';
 
@@ -11,7 +11,7 @@ let busy = false;
 async function shot(tab) {
   const wait = lastShot + 550 - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-  if (!(await chrome.tabs.get(tab.id)).active) throw new Error('캡처 중 다른 탭으로 바뀌어 중단했습니다.');
+  if (!(await chrome.tabs.get(tab.id)).active) throw new Error(t('eTabChanged'));
   const dataUrl = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
   lastShot = Date.now();
   return createImageBitmap(await (await fetch(dataUrl)).blob());
@@ -174,7 +174,7 @@ async function finish(tab, canvases) {
 // mode: 'full' | 'visible' | 'area'
 export async function capture(tab, mode) {
   if (mode === 'area') return inPage(tab, pageSelectArea);
-  if (busy) throw new Error('이미 캡처가 진행 중입니다.');
+  if (busy) throw new Error(t('eBusy'));
   busy = true;
   try {
     let canvases;
@@ -188,7 +188,7 @@ export async function capture(tab, mode) {
       canvases = [canvas];
     }
     await finish(tab, canvases);
-    if (truncated) throw new Error(`페이지가 너무 길어 앞쪽 ${MAX_SHOTS}화면까지만 저장했습니다.`);
+    if (truncated) throw new Error(t('eTruncated', MAX_SHOTS));
   } finally {
     busy = false;
   }

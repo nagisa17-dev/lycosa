@@ -115,7 +115,7 @@ with sync_playwright() as p:
     panel = ctx.new_page(); panel.on("pageerror", lambda e: errs.append("panel: " + str(e)))
     panel.goto(f"chrome-extension://{ext_id}/panel.html?tab={tid}"); panel.wait_for_timeout(1500)
     print("D panel:", " ".join(panel.inner_text("body").split())[:200])
-    panel.get_by_text("선택 저장").click(); panel.wait_for_timeout(3000)
+    panel.click("#save"); panel.wait_for_timeout(3000)
     print("D after save:", " ".join(panel.inner_text("body").split())[:120], "| errors:", errs)
     files = opt.evaluate(LIST); print("\n".join("  " + f for f in files))
     md = opt.evaluate("""async () => { const walk = async (d) => { for await (const [n, h] of d.entries()) { if (h.kind === 'directory') { const r = await walk(h); if (r) return r; } else if (n.endsWith('.md')) return (await h.getFile()).text(); } }; return walk(await navigator.storage.getDirectory()); }""")

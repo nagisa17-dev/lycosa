@@ -1,5 +1,5 @@
 // 서비스 워커 공용: 배지 표시, 고정 폴더 확인, 저장 작업 전달
-import { getSettings, idbSet, getDirs, writeToDir, sanitize } from './common.js';
+import { getSettings, idbSet, getDirs, writeToDir, sanitize, t } from './common.js';
 
 export const TITLE = `Lycosa v${chrome.runtime.getManifest().version}`;
 let badgeTimer;
@@ -24,7 +24,7 @@ export async function run(task) {
     console.error(e);
     chrome.action.setBadgeBackgroundColor({ color: 'red' });
     chrome.action.setBadgeText({ text: 'ERR' });
-    chrome.action.setTitle({ title: `${TITLE} - 오류: ${e.message}` });
+    chrome.action.setTitle({ title: `${TITLE} - ${t('errLabel')}: ${e.message}` });
   }
 }
 

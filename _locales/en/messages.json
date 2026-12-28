@@ -1,0 +1,311 @@
+{
+ "extDesc": {
+  "message": "Save images in the format you want, capture pages, export Markdown, unblock right-click, switch User-Agent"
+ },
+ "cmdDragfree": {
+  "message": "Toggle right-click and selection unblock on this site"
+ },
+ "cmdSaveHover": {
+  "message": "Save the image under the cursor"
+ },
+ "cmdCaptureFull": {
+  "message": "Capture full page"
+ },
+ "cmdMarkdown": {
+  "message": "Save page as Markdown"
+ },
+ "mAuto": {
+  "message": "Save in auto format (per settings)"
+ },
+ "mPng": {
+  "message": "Save as PNG"
+ },
+ "mJpg": {
+  "message": "Save as JPG"
+ },
+ "mWebp": {
+  "message": "Save as WebP"
+ },
+ "mOrig": {
+  "message": "Save original as is"
+ },
+ "mDir": {
+  "message": "Save to \"$1\" (and keep using this folder)"
+ },
+ "mPick": {
+  "message": "Save to another folder (and keep using it)"
+ },
+ "mSaveAll": {
+  "message": "Save all images in this element"
+ },
+ "mUrls": {
+  "message": "Copy image URLs in this element"
+ },
+ "mPanel": {
+  "message": "Image picker panel"
+ },
+ "mCapArea": {
+  "message": "Capture selected area"
+ },
+ "eFetch": {
+  "message": "Could not fetch the image."
+ },
+ "eNone": {
+  "message": "No image URLs found. Reload the tab if it was open before the extension was installed or updated."
+ },
+ "eBatch": {
+  "message": "Could not fetch $2 of $1 images."
+ },
+ "eNoHover": {
+  "message": "No image found under the cursor."
+ },
+ "eNoContent": {
+  "message": "Could not read the page content."
+ },
+ "eUnavailable": {
+  "message": "Not available on this page."
+ },
+ "eTabChanged": {
+  "message": "Capture stopped because the tab changed."
+ },
+ "eBusy": {
+  "message": "A capture is already in progress."
+ },
+ "eTruncated": {
+  "message": "The page is too long; only the first $1 screens were saved."
+ },
+ "errLabel": {
+  "message": "Error"
+ },
+ "mdSource": {
+  "message": "Source"
+ },
+ "saved": {
+  "message": "Saved"
+ },
+ "oTitle": {
+  "message": "$1 Settings"
+ },
+ "oMode": {
+  "message": "Save mode"
+ },
+ "oModeFolder": {
+  "message": "Fixed folder (save directly, no dialog)"
+ },
+ "oModeDialog": {
+  "message": "Save dialog every time (opens at the last location)"
+ },
+ "oDirs": {
+  "message": "Folders"
+ },
+ "oAddDir": {
+  "message": "Add folder"
+ },
+ "oDirsNote": {
+  "message": "For security the browser shows only the folder name. Permission is dropped once every extension window is closed, so the next save asks once; choose 'Allow on every visit' there to keep it. Downloads, Desktop and Documents themselves cannot be chosen, so pick a subfolder. Folders that are not selected appear in the image right-click menu so you can save to them directly."
+ },
+ "oMap": {
+  "message": "Save format by source format"
+ },
+ "oName": {
+  "message": "File name rule"
+ },
+ "oNameNote": {
+  "message": "{name} original file name, {n} sequence number (01, 02 ... next unused number in the folder), {date} date (YYYYMMDD), {host} page domain. Example: item_{n}"
+ },
+ "oHires": {
+  "message": "Fetch original resolution"
+ },
+ "oHiresChk": {
+  "message": "Rewrite thumbnail URLs to the original image when saving (falls back to the given URL)"
+ },
+ "oResetRules": {
+  "message": "Reset to default rules"
+ },
+ "oRulesNote": {
+  "message": "One rule per line as 'regex => replacement', applied top to bottom. An empty replacement removes the match."
+ },
+ "oQuality": {
+  "message": "JPG/WebP quality"
+ },
+ "oCapFmt": {
+  "message": "Capture format"
+ },
+ "oSub": {
+  "message": "Subfolder"
+ },
+ "oSubNone": {
+  "message": "None"
+ },
+ "oSubTitle": {
+  "message": "Page title"
+ },
+ "oSubHost": {
+  "message": "Domain"
+ },
+ "oSubNote": {
+  "message": "Creates a subfolder under the fixed folder automatically. Not used in save dialog mode."
+ },
+ "oMin": {
+  "message": "Minimum image size"
+ },
+ "oMinNote": {
+  "message": "Bulk save and the picker panel skip images whose width or height is below this value. (0 = no limit)"
+ },
+ "oUa": {
+  "message": "User-Agent templates"
+ },
+ "oResetUa": {
+  "message": "Reset to default list"
+ },
+ "oUaNote": {
+  "message": "One per line as 'name | User-Agent string'. Pick one in the popup."
+ },
+ "oDragHosts": {
+  "message": "Sites with right-click / selection unblocked"
+ },
+ "oGranted": {
+  "message": "allowed"
+ },
+ "oRegrant": {
+  "message": "needs permission"
+ },
+ "oGrantBtn": {
+  "message": "Allow access"
+ },
+ "oDelete": {
+  "message": "Remove"
+ },
+ "oNoDirs": {
+  "message": "No folders added."
+ },
+ "oOther": {
+  "message": "Other"
+ },
+ "oKeep": {
+  "message": "Keep original"
+ },
+ "pTitle": {
+  "message": "Pick images"
+ },
+ "pMin": {
+  "message": "Min size (px)"
+ },
+ "pAll": {
+  "message": "Select all"
+ },
+ "pNone": {
+  "message": "Clear"
+ },
+ "pSave": {
+  "message": "Save selected"
+ },
+ "pCopy": {
+  "message": "Copy URLs"
+ },
+ "pPreviewFail": {
+  "message": "No preview"
+ },
+ "pCount": {
+  "message": "$1 selected / $2 total"
+ },
+ "pSaving": {
+  "message": "Saving..."
+ },
+ "pSaved": {
+  "message": "$1 saved"
+ },
+ "pFailed": {
+  "message": "$1 failed"
+ },
+ "pCopied": {
+  "message": "$1 copied"
+ },
+ "pEmpty": {
+  "message": "No images found."
+ },
+ "uCapture": {
+  "message": "Capture"
+ },
+ "uFull": {
+  "message": "Full page"
+ },
+ "uVisible": {
+  "message": "Visible area"
+ },
+ "uArea": {
+  "message": "Select area"
+ },
+ "uFormat": {
+  "message": "Format"
+ },
+ "uImages": {
+  "message": "Images"
+ },
+ "uMdSave": {
+  "message": "Save MD"
+ },
+ "uMdCopy": {
+  "message": "Copy MD"
+ },
+ "uDragfree": {
+  "message": "Unblock right-click / selection"
+ },
+ "uDragChk": {
+  "message": "Unblock on this site"
+ },
+ "uShortcut": {
+  "message": "Shortcut:"
+ },
+ "uEditShortcut": {
+  "message": "Change"
+ },
+ "uUaSite": {
+  "message": "This site"
+ },
+ "uUaGlobal": {
+  "message": "All sites"
+ },
+ "uOptions": {
+  "message": "Settings"
+ },
+ "uUaDefault": {
+  "message": "Default (no change)"
+ },
+ "uUaCustom": {
+  "message": "Custom"
+ },
+ "uUnassigned": {
+  "message": "Not set"
+ },
+ "sTitle": {
+  "message": "Save image"
+ },
+ "sOther": {
+  "message": "Choose another folder"
+ },
+ "sCancelled": {
+  "message": "Cancelled"
+ },
+ "sDenied": {
+  "message": "Permission was denied."
+ },
+ "sFileType": {
+  "message": "$1 file"
+ },
+ "sNothing": {
+  "message": "Nothing to save."
+ },
+ "sMore": {
+  "message": "and $1 more"
+ },
+ "sPickLocation": {
+  "message": "Choose where to save"
+ },
+ "sAllow": {
+  "message": "Allow access to \"$1\" and save"
+ },
+ "sPickFolder": {
+  "message": "Choose a folder"
+ }
+}

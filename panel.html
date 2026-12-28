@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>이미지 선택</title>
+<title>Lycosa</title>
 <style>
   body { font-family: system-ui, sans-serif; margin: 0; padding: 0 16px 16px; color: #222; background: #fff; font-size: 13px; }
   #toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: #fff; border-bottom: 1px solid #ddd; }
@@ -17,12 +17,12 @@
 </head>
 <body>
 <div id="toolbar">
-  <label>최소 크기(px) <input type="number" id="minSize" min="0"></label>
-  <button id="all">전체 선택</button>
-  <button id="none">전체 해제</button>
+  <label><span data-i18n="pMin"></span> <input type="number" id="minSize" min="0"></label>
+  <button id="all" data-i18n="pAll"></button>
+  <button id="none" data-i18n="pNone"></button>
   <span id="count"></span>
-  <button id="save">선택 저장</button>
-  <button id="copy">주소 복사</button>
+  <button id="save" data-i18n="pSave"></button>
+  <button id="copy" data-i18n="pCopy"></button>
   <span id="status"></span>
 </div>
 <div id="grid"></div>
