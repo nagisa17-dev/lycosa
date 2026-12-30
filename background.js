@@ -6,7 +6,7 @@ import {
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
 import { syncUa } from './ua.js';
-import { syncX, saveXVideo } from './x.js';
+import { syncX, saveXVideo, startXBulk, listXPhotos, openXPanel } from './x.js';
 import { t } from './common.js';
 
 let menuChain = Promise.resolve();
@@ -43,7 +43,9 @@ function buildMenus() {
     }
     // X 전용 항목은 x.com 에서만 보인다
     if (settings.xModule) {
-      chrome.contextMenus.create({ id: 'x-video', title: t('mXVideo'), contexts: ['all'], documentUrlPatterns: X_MATCHES });
+      for (const [id, title] of [['x-video', t('mXVideo')], ['x-bulk', t('mXBulk')]]) {
+        chrome.contextMenus.create({ id, title, contexts: ['all'], documentUrlPatterns: X_MATCHES });
+      }
     }
   });
   return menuChain;
@@ -344,7 +346,8 @@ async function toggleDragfree(tab) {
 }
 
 // 이미지 선택 패널: 확장 창에서 원본 사이트 이미지를 미리보기로 띄우므로 Referer 를 페이지 주소로 맞춘다
-async function listImages(tab) {
+// x: X 미디어탭 일괄 수집에서 연 패널. path 경로에서 모은 사진이 있으면 그것을 돌려준다
+async function listImages(tab, x, path) {
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [2],
     addRules: [{
@@ -354,6 +357,8 @@ async function listImages(tab) {
       condition: { initiatorDomains: [chrome.runtime.id], resourceTypes: ['image'] }
     }]
   });
+  const photos = x && await listXPhotos(tab, path);
+  if (photos) return { ...photos, pageUrl: tab.url, title: tab.title };
   return { urls: await collect(tab.id, 0, true, 0, false), pageUrl: tab.url, title: tab.title };
 }
 
@@ -367,7 +372,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     'cap-full': () => capture(tab, 'full'),
     'cap-area': () => capture(tab, 'area'),
     'md-save': () => markdown(tab, false),
-    'x-video': () => saveXVideo(info, tab)
+    'x-video': () => saveXVideo(info, tab),
+    'x-bulk': () => startXBulk(tab)
   };
   run(page[info.menuItemId] || (() => save(info, tab)));
 });
@@ -392,6 +398,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     run(() => captureRect(sender.tab, msg.rect, msg.vw));
     return;
   }
+  // X 미디어탭 수집이 끝났다: 모은 사진으로 선택 패널을 연다
+  if (msg.type === 'x-collected') {
+    run(() => openXPanel(sender.tab.id, msg.path));
+    return;
+  }
   // 팝업이 UA 를 바꾼 뒤 탭을 새로고침하기 전에 규칙 반영이 끝나기를 기다린다
   if (msg.type === 'sync-ua') {
     syncUa().then(() => sendResponse(true));
@@ -402,7 +413,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
       try {
         const tab = await chrome.tabs.get(msg.tabId);
-        if (msg.type === 'list-images') return sendResponse(await listImages(tab));
+        if (msg.type === 'list-images') return sendResponse(await listImages(tab, msg.x, msg.path));
         sendResponse(await saveUrls(msg.urls, { tabId: tab.id, frameId: 0, url: msg.pageUrl, title: msg.title }));
       } catch (e) {
         console.error(e);
@@ -417,7 +428,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     const tasks = {
       capture: () => capture(tab, msg.mode),
       markdown: () => markdown(tab, msg.copy),
-      panel: () => openPanel(tab)
+      panel: () => openPanel(tab),
+      'x-bulk': () => startXBulk(tab)
     };
     run(tasks[msg.type]);
   })();

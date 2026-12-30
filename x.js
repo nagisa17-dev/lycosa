@@ -1,5 +1,5 @@
-// X(x.com) 전용 기능을 맡는 서비스 워커 모듈: 응답 가로채기 스크립트 등록, 동영상 저장
-import { getSettings, X_MATCHES, baseName, applyNameRule, t } from './common.js';
+// X(x.com) 전용 기능을 맡는 서비스 워커 모듈: 응답 가로채기 스크립트 등록, 동영상 저장, 미디어탭 일괄 수집
+import { getSettings, X_MATCHES, baseName, applyNameRule, xSizedUrl, xOrigUrl, t } from './common.js';
 import { flashBadge, subFolder, deliver } from './sw-util.js';
 
 let chain = Promise.resolve();
@@ -77,4 +77,91 @@ export async function saveXVideo(info, tab) {
   const job = { blob, base: applyNameRule(settings.nameRule, baseName(best.url), tab.url), ext: 'mp4', sub: subFolder(settings, tab) };
   if (await deliver([job])) flashBadge('OK');
   else chrome.action.setBadgeText({ text: '' });
+}
+
+// 일괄 수집: 스크롤 간격, 페이지 높이가 이만큼 연속으로 그대로면 끝, 사진이 이만큼 모이면 멈춤
+const SCROLL_MS = 1500;
+const IDLE_ROUNDS = 3;
+const PHOTO_LIMIT = 2000;
+
+export const openXPanel = (tabId, path) =>
+  chrome.windows.create({ url: `panel.html?tab=${tabId}&x=1&path=${encodeURIComponent(path)}`, type: 'popup', width: 900, height: 700, focused: true });
+
+// 페이지 세계에서 실행되는 함수: 그 경로에서 받은 항목. 보관소가 없으면 null
+function xList(path) {
+  return window.__isaX ? window.__isaX.list(path || location.pathname) : null;
+}
+
+async function readStore(tab, path) {
+  const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, world: 'MAIN', args: [path || ''], func: xList });
+  return result;
+}
+
+// path(없으면 탭의 현재 경로)에서 받은 사진. 저장은 원본 주소, 미리보기는 작은 주소를 쓴다. 없으면 null
+export async function listXPhotos(tab, path) {
+  const meta = {};
+  for (const item of (await readStore(tab, path)) || []) {
+    for (const m of item.media) {
+      const url = m.type === 'photo' && xOrigUrl(m.url);
+      if (url) meta[url] = { thumb: xSizedUrl(m.url, 'small'), w: m.w, h: m.h };
+    }
+  }
+  const urls = Object.keys(meta);
+  return urls.length ? { urls, meta } : null;
+}
+
+// 페이지 안에서 실행되는 함수: 진행 표시를 띄우고 끝까지(또는 멈출 때까지) 자동으로 스크롤한다
+function xCollect(label, doneLabel, count, ms, idleRounds, limit) {
+  if (document.getElementById('__isa_x')) return;
+  const start = location.pathname;
+  const box = document.createElement('div');
+  box.id = '__isa_x';
+  box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:6px;background:#222;color:#fff;font:13px system-ui,sans-serif';
+  const text = document.createElement('span');
+  const done = document.createElement('button');
+  done.id = '__isa_x_done';
+  done.textContent = doneLabel;
+  box.append(text, done);
+  document.documentElement.append(box);
+
+  const show = () => { text.textContent = label.replace('{n}', count); };
+  const onCount = (e) => {
+    count = e.detail;
+    show();
+  };
+  addEventListener('isa-x-count', onCount);
+  show();
+
+  let idle = 0;
+  let last = 0;
+  const finish = () => {
+    clearInterval(timer);
+    removeEventListener('isa-x-count', onCount);
+    box.remove();
+    chrome.runtime.sendMessage({ type: 'x-collected', path: start });
+  };
+  done.onclick = finish;
+  const timer = setInterval(() => {
+    const height = document.documentElement.scrollHeight;
+    idle = height === last ? idle + 1 : 0;
+    last = height;
+    // 다른 화면으로 넘어갔거나, 더 늘어나지 않거나, 상한에 닿으면 끝낸다
+    if (location.pathname !== start || idle >= idleRounds || count >= limit) return finish();
+    scrollTo(0, height);
+  }, ms);
+}
+
+// 프로필 미디어탭에서 스크롤하며 사진을 모은다. 끝나면 페이지가 x-collected 를 보내고 선택 패널이 열린다
+export async function startXBulk(tab) {
+  const path = new URL(tab.url).pathname;
+  if (!/^\/[^/]+\/media\/?$/.test(path)) throw new Error(t('eXNotMedia'));
+  const store = await readStore(tab, path);
+  // 보관소가 없는 탭(모듈을 켜기 전에 열린 탭)은 스크롤해도 모을 수 없으므로 바로 기존 패널로 넘긴다
+  if (!store) return openXPanel(tab.id, path);
+  const count = store.reduce((n, item) => n + item.media.filter((m) => m.type === 'photo').length, 0);
+  await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    args: [t('xCollecting', '{n}'), t('xDone'), count, SCROLL_MS, IDLE_ROUNDS, PHOTO_LIMIT],
+    func: xCollect
+  });
 }

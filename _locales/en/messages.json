@@ -322,5 +322,17 @@
  },
  "eXReload": {
   "message": "Reload this X tab, then try again."
+ },
+ "mXBulk": {
+  "message": "Bulk save X media tab"
+ },
+ "eXNotMedia": {
+  "message": "Open a profile's Media tab first."
+ },
+ "xCollecting": {
+  "message": "Lycosa: $1 photos collected"
+ },
+ "xDone": {
+  "message": "Done"
  }
 }

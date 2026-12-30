@@ -322,5 +322,17 @@
  },
  "eXReload": {
   "message": "이 X 탭을 새로고침한 뒤 다시 시도하세요."
+ },
+ "mXBulk": {
+  "message": "X 미디어탭 일괄 저장"
+ },
+ "eXNotMedia": {
+  "message": "프로필의 미디어 탭을 먼저 여세요."
+ },
+ "xCollecting": {
+  "message": "Lycosa: 사진 $1장 모음"
+ },
+ "xDone": {
+  "message": "완료"
  }
 }

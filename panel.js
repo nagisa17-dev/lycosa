@@ -5,9 +5,11 @@ applyI18n();
 document.title = t('pTitle');
 
 const $ = (id) => document.getElementById(id);
-const tabId = Number(new URLSearchParams(location.search).get('tab'));
+const params = new URLSearchParams(location.search);
+const tabId = Number(params.get('tab'));
 $('minSize').value = (await getSettings()).minSize;
-const { urls, pageUrl, title } = await chrome.runtime.sendMessage({ type: 'list-images', tabId });
+// meta: X 미디어탭에서 모은 사진의 미리보기 주소와 원본 크기 (그 밖에는 없다)
+const { urls, meta = {}, pageUrl, title } = await chrome.runtime.sendMessage({ type: 'list-images', tabId, x: params.has('x'), path: params.get('path') });
 
 const tiles = urls.map((url) => {
   const tile = document.createElement('div');
@@ -18,14 +20,17 @@ const tiles = urls.map((url) => {
   const img = document.createElement('img');
   const size = document.createElement('div');
   size.className = 'note';
-  const item = { url, tile, box, img };
+  const info = meta[url];
+  // 원본 크기를 알면 그것을, 모르면 미리보기의 크기를 쓴다
+  const dims = () => (info?.w ? [info.w, info.h] : [img.naturalWidth, img.naturalHeight]);
+  const item = { url, tile, box, dims };
 
   img.onload = () => {
-    size.textContent = `${img.naturalWidth} x ${img.naturalHeight}`;
+    size.textContent = dims().join(' x ');
     filter();
   };
   img.onerror = () => (size.textContent = t('pPreviewFail'));
-  img.src = url;
+  img.src = info?.thumb || url;
 
   tile.onclick = (e) => {
     if (e.target !== box) box.checked = !box.checked;
@@ -44,9 +49,10 @@ function count() {
 
 function filter() {
   const min = Number($('minSize').value) || 0;
-  for (const { tile, img } of tiles) {
-    // 크기를 모르는 이미지(naturalWidth 0)는 숨기지 않는다
-    tile.hidden = img.naturalWidth > 0 && (img.naturalWidth < min || img.naturalHeight < min);
+  for (const { tile, dims } of tiles) {
+    // 크기를 모르는 이미지(너비 0)는 숨기지 않는다
+    const [w, h] = dims();
+    tile.hidden = w > 0 && (w < min || h < min);
   }
   count();
 }

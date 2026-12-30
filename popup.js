@@ -1,5 +1,5 @@
 // 툴바 팝업: 캡처, 이미지 패널, Markdown, 드래그 해제, User-Agent 설정
-import { getSettings, saveSettings, parseUaTemplates, t, applyI18n } from './common.js';
+import { getSettings, saveSettings, parseUaTemplates, isX, t, applyI18n } from './common.js';
 
 applyI18n();
 
@@ -45,6 +45,8 @@ if (!host) {
   $('captureFormat').onchange = () => change((s) => (s.captureFormat = $('captureFormat').value));
 
   $('panel').onclick = () => send({ type: 'panel' });
+  $('xBulk').hidden = !(settings.xModule && isX(tab.url));
+  $('xBulk').onclick = () => send({ type: 'x-bulk' });
   $('mdSave').onclick = () => send({ type: 'markdown', copy: false });
   $('mdCopy').onclick = () => send({ type: 'markdown', copy: true });
 

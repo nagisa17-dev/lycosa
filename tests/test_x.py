@@ -70,6 +70,21 @@ PAGES["/tester/media"] = "<p id=log></p>" + ARTICLES + "<script>" + LOAD + """
 (async () => { document.getElementById('log').textContent = [await xhr('UserMedia?p=1'), await viaFetch('UserMedia?p=2'),
   await xhr('Broken'), await viaFetch('Broken'), await xhr('Blob', 'blob')].join(' '); })();
 </script>"""
+# 스크롤이 바닥에 닿으면 다음 쪽을 받는 미디어탭. 쪽마다 사진 트윗 4개와 동영상 트윗 1개
+def scroller(user, pages):
+    for n in range(1, pages + 1):
+        ts = [tweet(f"{user}{n}{i}", [photo(f"{user}{n}{i}", *((60, 40) if (n, i) == (3, 3) else (800, 600)))]) for i in range(4)]
+        ts.append(tweet(f"{user}{n}v", [video(f"https://pbs.twimg.com/amplify_video_thumb/{n}/img/{user}.jpg", [(832000, "lo")])]))
+        api(f"/graphql/q1/Scroll?u={user}&p={n}", ts)
+    PAGES[f"/{user}/media"] = "<body style='margin:0'><script>" + LOAD + """
+let p = 0, busy = false;
+const more = async () => { if (busy || p >= %d) return; busy = true; p++; await xhr('Scroll?u=%s&p=' + p); document.body.style.height = (p * 3000) + 'px'; busy = false; };
+more(); addEventListener('scroll', () => { if (innerHeight + scrollY >= document.documentElement.scrollHeight - 50) more(); });
+</script>""" % (pages, user)
+scroller("scroller", 3)
+scroller("slow", 20)
+PAGES["/tester/status/1"] = "<script>" + LOAD + "xhr('UserMedia?p=1');</script>"
+PAGES["/empty/media"] = '<img src="https://pbs.twimg.com/media/AAA?format=jpg&name=small" width=40 height=30>'
 EXPECTED_LOG = " ".join(str(len(API["/graphql/q1/" + k][1])) for k in ["UserMedia?p=1", "UserMedia?p=2", "Broken", "Broken", "Blob"])
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -236,6 +251,65 @@ with sync_playwright() as p:
     badge, title = rclick(xp, "#ov1")
     check("needs reload", badge == "ERR" and sw.evaluate("chrome.i18n.getMessage('eXReload')") in title)
     xp.reload(); xp.wait_for_timeout(1000)
+
+    # ---- 미디어탭 일괄 저장 ----
+    def bulk(pg, wait=1500): return click(pg, "x-bulk", wait=wait)
+    def panel_after(action):
+        with ctx.expect_page(timeout=30000) as pi: action()
+        pn = pi.value; pn.wait_for_load_state(); pn.wait_for_timeout(1500); return pn
+    sp = ctx.new_page(); sp.goto("https://x.com/scroller/media"); sp.wait_for_timeout(800)
+    def run_scroller():
+        bulk(sp); check("progress shown", sp.locator("#__isa_x").count() == 1)
+    pn = panel_after(run_scroller)
+    check("progress removed", sp.locator("#__isa_x").count() == 0)
+    check("photos only", pn.locator(".tile").count() == 12)
+    check("thumb preview", "name=small" in pn.locator(".tile img").first.get_attribute("src"))
+    check("size from response", "800 x 600" in pn.locator(".tile").first.inner_text())
+    check("min size filter", pn.locator(".tile:not([hidden])").count() == 11)   # 기본 최소 크기 100, 60x40 한 장 숨김
+    pn.click("#save"); pn.wait_for_timeout(8000)
+    saved = [f for f in page.evaluate(LIST, None) if f.startswith("scroller") and "400x300" in f]
+    check("saved as orig", len(saved) == 11)
+    pn.close()
+
+    # 완료 버튼으로 중간에 멈춘다
+    lp = ctx.new_page(); lp.goto("https://x.com/slow/media"); lp.wait_for_timeout(800)
+    def stop_early():
+        bulk(lp, 2500); lp.click("#__isa_x_done")
+    pn = panel_after(stop_early)
+    check("stopped early", 4 <= pn.locator(".tile").count() < 80); pn.close()
+
+    # 수집 중 다른 화면으로 이동하면 멈추고, 처음 경로에서 모은 것으로 패널이 열린다
+    lp.goto("https://x.com/slow/media"); lp.wait_for_timeout(800)
+    def leave():
+        bulk(lp, 2500); lp.evaluate("history.pushState({}, '', '/slow')")
+    pn = panel_after(leave)
+    check("navigated away", lp.locator("#__isa_x").count() == 0 and pn.locator(".tile").count() >= 4); pn.close()
+
+    # 미디어탭이 아니면 오류
+    tp = ctx.new_page(); tp.goto("https://x.com/tester/status/1"); tp.wait_for_timeout(800)
+    badge, title = bulk(tp, 800)
+    check("not media tab", badge == "ERR" and sw.evaluate("chrome.i18n.getMessage('eXNotMedia')") in title)
+
+    # 보관소에 사진이 없으면 기존 선택 패널(페이지의 img)로 넘어간다
+    ep = ctx.new_page(); ep.goto("https://x.com/empty/media"); ep.wait_for_timeout(800)
+    pn = panel_after(lambda: bulk(ep))
+    check("fallback panel", pn.locator(".tile").count() == 1); pn.close()
+    # 보관소가 없는 탭이면 스크롤 없이 바로 기존 선택 패널을 연다
+    page.uncheck("#xModule"); page.wait_for_timeout(500); ep.reload(); ep.wait_for_timeout(500)
+    page.check("#xModule"); page.wait_for_timeout(500)
+    def no_store():
+        bulk(ep); check("no scroll without store", ep.locator("#__isa_x").count() == 0)
+    pn = panel_after(no_store)
+    check("no store fallback", pn.locator(".tile").count() == 1); pn.close()
+
+    # 팝업 버튼은 X 탭에서만 보인다
+    def popup_hidden(pg):
+        tid = tab_id(pg); q = ctx.new_page()
+        q.add_init_script(f"chrome.tabs.query = async () => [await chrome.tabs.get({tid})]")
+        q.goto(f"chrome-extension://{ext_id}/popup.html"); q.wait_for_timeout(500)
+        hidden = q.locator("#xBulk").is_hidden(); q.close(); return hidden
+    check("popup button on X", popup_hidden(sp) is False)
+    check("popup button elsewhere", popup_hidden(gp) is True)
 
     ctx.close()
 
