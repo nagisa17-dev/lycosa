@@ -18,7 +18,7 @@ async function sync() {
   if (!xModule) return;
   await chrome.scripting.registerContentScripts([{
     id: 'isa-x',
-    js: ['x-main.js'],
+    js: ['x-main.js', 'x-tabs.js'],
     matches: X_MATCHES,
     world: 'MAIN',
     runAt: 'document_start'

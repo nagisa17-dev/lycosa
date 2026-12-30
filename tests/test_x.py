@@ -90,6 +90,19 @@ scroller("scroller", 3)
 scroller("slow", 20)
 PAGES["/tester/status/1"] = "<script>" + LOAD + "xhr('UserMedia?p=1');</script>"
 PAGES["/empty/media"] = '<img src="https://pbs.twimg.com/media/AAA?format=jpg&name=small" width=40 height=30>'
+# 탭 기본값 확인용: 프로필 첫 로드, 프로필이 아닌 주소, X 처럼 주소만 바꾸는 화면
+for path in ["/alice", "/alice/all", "/alice/media", "/explore"]:
+    PAGES[path] = "<p id=where></p><script>document.getElementById('where').textContent = location.pathname + location.search;</script>"
+# /home: 이미 그려진 X 화면 대역. 주소가 바뀌면(popstate) 다시 그린다. ghost 의 /all 은 없는 페이지로 보인다
+PAGES["/home"] = """<main><div role=tablist><a role=tab>tab</a></div></main><script>
+window.pops = 0;
+// 실제 X 처럼 주소가 바뀐 뒤 조금 있다가 그린다
+addEventListener('popstate', () => { window.pops++; setTimeout(() => {
+  const gone = location.pathname === '/ghost/all';
+  document.querySelector('main').innerHTML = gone ? '<div data-testid="error-detail">gone</div>' : '<div role=tablist><a role=tab>tab</a></div>';
+}, 50); });
+window.go = (url) => { history.pushState({}, '', url); dispatchEvent(new PopStateEvent('popstate')); };
+</script>"""
 EXPECTED_LOG = " ".join(str(len(API["/graphql/q1/" + k][1])) for k in ["UserMedia?p=1", "UserMedia?p=2", "Broken", "Broken", "Blob"])
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -331,6 +344,49 @@ with sync_playwright() as p:
         hidden = q.locator("#xBulk").is_hidden(); q.close(); return hidden
     check("popup button on X", popup_hidden(sp) is False)
     check("popup button elsewhere", popup_hidden(gp) is True)
+
+    # ---- 탭 기본값 ----
+    where = lambda pg: pg.evaluate("location.pathname + location.search")
+    ap = ctx.new_page()
+    ap.goto("https://x.com/alice"); ap.wait_for_timeout(800)
+    check("first load posts -> all", where(ap) == "/alice/all")
+    ap.goto("https://x.com/alice/media"); ap.wait_for_timeout(800)
+    check("first load media -> photo", where(ap) == "/alice/media?filter=photo")
+    ap.goto("https://x.com/alice/media?filter=video"); ap.wait_for_timeout(800)
+    check("explicit filter kept", where(ap) == "/alice/media?filter=video")
+    ap.goto("https://x.com/explore"); ap.wait_for_timeout(800)
+    check("reserved path kept", where(ap) == "/explore")
+    # 화면 안에서의 이동
+    ap.goto("https://x.com/home"); ap.wait_for_timeout(800)
+    def go(url, wait=300):
+        ap.evaluate("(u) => window.go(u)", url); ap.wait_for_timeout(wait); return where(ap)
+    pops = ap.evaluate("window.pops")
+    check("spa posts -> all", go("/bob") == "/bob/all")
+    check("router told once more", ap.evaluate("window.pops") == pops + 2)
+    check("manual posts kept", go("/bob") == "/bob")
+    check("spa media -> photo", go("/bob/media") == "/bob/media?filter=photo")
+    check("manual video kept", go("/bob/media?filter=video") == "/bob/media?filter=video")
+    check("manual unfiltered kept", go("/bob/media") == "/bob/media")
+    check("spa reserved kept", go("/settings") == "/settings")
+    check("status page kept", go("/bob/status/1") == "/bob/status/1")
+    # 바꾼 주소가 없는 페이지면 되돌리고 그 종류를 멈춘다
+    check("failsafe reverts", go("/ghost", 1500) == "/ghost")
+    check("posts paused after failure", go("/carol") == "/carol")
+    check("media still works", go("/carol/media") == "/carol/media?filter=photo")
+    ap.evaluate("localStorage.clear()")
+    # 옵션으로 끈다. 열려 있는 탭에 바로 반영된다
+    page.uncheck("#xPostsAll"); page.wait_for_timeout(500)
+    check("posts option off", go("/dave") == "/dave")
+    check("media option still on", go("/dave/media") == "/dave/media?filter=photo")
+    page.uncheck("#xMediaPhoto"); page.wait_for_timeout(500)
+    check("media option off", go("/erin/media") == "/erin/media")
+    page.check("#xPostsAll"); page.check("#xMediaPhoto"); page.wait_for_timeout(500)
+    check("options on again", go("/frank") == "/frank/all")
+    # X 모듈을 끄면 함께 꺼진다
+    page.uncheck("#xModule"); page.wait_for_timeout(500)
+    check("off with module", go("/gina") == "/gina")
+    page.check("#xModule"); page.wait_for_timeout(500)
+    ap.close()
 
     ctx.close()
 

@@ -334,5 +334,11 @@
  },
  "xDone": {
   "message": "Done"
+ },
+ "oXPostsAll": {
+  "message": "Open the profile Posts tab on All"
+ },
+ "oXMediaPhoto": {
+  "message": "Open the profile Media tab on Photos"
  }
 }

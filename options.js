@@ -116,11 +116,13 @@ $('hires').onchange = () => {
   persist();
 };
 
-$('xModule').checked = settings.xModule;
-$('xModule').onchange = () => {
-  settings.xModule = $('xModule').checked;
-  persist();
-};
+for (const id of ['xModule', 'xPostsAll', 'xMediaPhoto']) {
+  $(id).checked = settings[id];
+  $(id).onchange = () => {
+    settings[id] = $(id).checked;
+    persist();
+  };
+}
 
 $('hiresRules').value = settings.hiresRules;
 $('hiresRules').onchange = () => {

@@ -25,13 +25,23 @@ const overVideo = (e) => [...document.querySelectorAll('video')].some((v) => {
 });
 addEventListener('contextmenu', (e) => { if (xVideo && overVideo(e)) e.stopImmediatePropagation(); }, true);
 
+// X 탭 기본값 설정을 x-tabs.js(페이지 세계)에 전달한다. 그쪽이 늦게 뜨면 다시 보내 달라고 요청해 온다
+let xTabs = null;
+const sendXTabs = () => { if (xTabs) dispatchEvent(new CustomEvent('isa-x-tabs', { detail: JSON.stringify(xTabs) })); };
+addEventListener('isa-x-tabs-request', sendXTabs);
+
 // 등록한 도메인과 그 하위 도메인에 적용한다
 const matches = (hosts) => hosts.some((h) => location.hostname === h || location.hostname.endsWith(`.${h}`));
 
 async function apply() {
   const { settings = {} } = await chrome.storage.local.get('settings');
   free = matches(settings.dragfreeHosts || []);
-  xVideo = settings.xModule !== false && matches(['x.com', 'twitter.com']);
+  const x = settings.xModule !== false && matches(['x.com', 'twitter.com']);
+  xVideo = x;
+  if (matches(['x.com', 'twitter.com'])) {
+    xTabs = { posts: x && settings.xPostsAll !== false, media: x && settings.xMediaPhoto !== false };
+    sendXTabs();
+  }
   if (free) (document.head || document.documentElement).append(style);
   else style.remove();
   return settings;

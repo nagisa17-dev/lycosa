@@ -46,7 +46,9 @@ export const DEFAULTS = {
   uaTemplates: DEFAULT_UA,
   uaSites: {},
   uaGlobal: '',
-  xModule: true
+  xModule: true,
+  xPostsAll: true,
+  xMediaPhoto: true
 };
 
 // X 전용 기능을 적용하는 주소

@@ -334,5 +334,11 @@
  },
  "xDone": {
   "message": "완료"
+ },
+ "oXPostsAll": {
+  "message": "프로필의 게시물 탭을 [전체]로 열기"
+ },
+ "oXMediaPhoto": {
+  "message": "프로필의 미디어 탭을 [사진]으로 열기"
  }
 }
