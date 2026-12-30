@@ -1,6 +1,6 @@
 # Lycosa 의 X 모듈(원본 주소, 응답 가로채기, 동영상 저장, 미디어탭 일괄 저장)을 가짜 X 로 확인하는 스크립트
 # x.com, api.x.com, pbs.twimg.com, video.twimg.com 을 로컬 HTTPS 서버로 돌린다. openssl 이 필요하다
-import io, json, pathlib, shutil, ssl, subprocess, sys, tempfile, threading, http.server
+import io, json, pathlib, shutil, ssl, subprocess, sys, tempfile, threading, time, http.server
 from urllib.parse import urlparse, parse_qs
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -16,7 +16,7 @@ def check(name, cond):
 def jpeg(w, h):
     buf = io.BytesIO(); Image.new("RGB", (w, h), (30, 30, 200)).save(buf, "JPEG"); return buf.getvalue()
 BIG, SMALL = jpeg(400, 300), jpeg(40, 30)
-VIDEO_SIZES = {"hi": 300_000, "lo": 10_000, "gif": 5_000, "v2a": 20_000, "v2b": 30_000}
+VIDEO_SIZES = {"hi": 300_000, "lo": 10_000, "gif": 5_000, "v2a": 20_000, "v2b": 30_000, "top": 40_000}
 
 # 가짜 X 의 페이지와 API 응답. 경로 -> (내용 종류, 본문)
 PAGES = {}
@@ -48,7 +48,9 @@ api("/graphql/q1/UserMedia?p=2", [
     tweet("1005", []),
     tweet("1006", [video("https://pbs.twimg.com/amplify_video_thumb/8/img/V2A.jpg", [(832000, "v2a")]),
                    video("https://pbs.twimg.com/amplify_video_thumb/8/img/V2B.jpg", [(832000, "v2b")])]),
-    tweet("1007", [video("https://pbs.twimg.com/amplify_video_thumb/7/img/V3.jpg", [(832000, "fail/v3")])])])
+    tweet("1007", [video("https://pbs.twimg.com/amplify_video_thumb/7/img/V3.jpg", [(832000, "fail/v3")])]),
+    tweet("1008", [video("https://pbs.twimg.com/amplify_video_thumb/6/img/VTOP.jpg", [(832000, "top")])]),
+    tweet("1009", [video("https://pbs.twimg.com/amplify_video_thumb/5/img/VNL.jpg", [(832000, "nolen/v")])])])
 API["/graphql/q1/Broken"] = ("application/json", b'{"data": not json')
 API["/graphql/q1/Blob"] = ("application/json", b'{"rest_id":"1","media_entities2":[]}')
 LOAD = """
@@ -62,10 +64,13 @@ ARTICLES = """
 <article style="position:relative"><a href="/tester/status/1002">link</a>%s<div id="ov1" style="position:absolute;left:0;top:0;width:300px;height:140px"></div></article>
 <article><a href="/tester/status/1006">link</a>%s%s</article>
 <article><a href="/tester/status/1007">link</a>%s</article>
+<div style="position:relative;height:120px">%s<div style="position:absolute;left:0;top:0">%s</div></div>
+%s
 <p id="plain">plain text</p>
 <script>window.pageSaw = 0; document.addEventListener('contextmenu', (e) => { window.pageSaw++; e.preventDefault(); }, true);</script>
 """ % (VID % ("v1", "ext_tw_video_thumb/9/pu/img/V1"), VID % ("v2a", "amplify_video_thumb/8/img/V2A"),
-       VID % ("v2b", "amplify_video_thumb/8/img/V2B"), VID % ("v3", "amplify_video_thumb/7/img/V3"))
+       VID % ("v2b", "amplify_video_thumb/8/img/V2B"), VID % ("v3", "amplify_video_thumb/7/img/V3"),
+       VID % ("under", "amplify_video_thumb/8/img/V2A"), VID % ("vtop", "amplify_video_thumb/6/img/VTOP"), VID % ("vnl", "amplify_video_thumb/5/img/VNL"))
 PAGES["/tester/media"] = "<p id=log></p>" + ARTICLES + "<script>" + LOAD + """
 (async () => { document.getElementById('log').textContent = [await xhr('UserMedia?p=1'), await viaFetch('UserMedia?p=2'),
   await xhr('Broken'), await viaFetch('Broken'), await xhr('Blob', 'blob')].join(' '); })();
@@ -106,6 +111,11 @@ class H(http.server.BaseHTTPRequestHandler):
             return self.send(200, "image/jpeg", BIG if orig else SMALL)
         if host == "video.twimg.com":
             if "fail" in url.path: return self.send(403, "text/plain", b"")
+            if "nolen" in url.path:
+                # 길이를 알리지 않고 3초에 걸쳐 보낸다
+                self.send_response(200); self.send_header("Content-Type", "video/mp4"); self.end_headers()
+                for _ in range(6): self.wfile.write(b"v" * 1000); self.wfile.flush(); time.sleep(0.5)
+                return
             name = url.path.split("/")[-1].split(".")[0]
             return self.send(200, "video/mp4", b"v" * VIDEO_SIZES[name])
         if host == "x.com" and url.path in PAGES: return self.send(200, "text/html; charset=utf-8", PAGES[url.path].encode())
@@ -205,7 +215,7 @@ with sync_playwright() as p:
     xp.on("pageerror", lambda e: xerrs.append(str(e)))
     xp.goto("https://x.com/tester/media"); xp.wait_for_timeout(1000)
     items = xp.evaluate("window.__isaX.list('/tester/media')")
-    check("store ids", [i["tweetId"] for i in items] == ["1001", "1002", "1003", "1004", "1006", "1007"])
+    check("store ids", [i["tweetId"] for i in items] == ["1001", "1002", "1003", "1004", "1006", "1007", "1008", "1009"])
     check("photo urls", [m["url"] for m in items[0]["media"]] ==
           ["https://pbs.twimg.com/media/P1.jpg", "https://pbs.twimg.com/media/P2.jpg"])
     check("photo size", [items[0]["media"][0][k] for k in ("type", "w", "h")] == ["photo", 800, 600])
@@ -226,7 +236,7 @@ with sync_playwright() as p:
     check("off", xp.evaluate("typeof window.__isaX") == "undefined")
     page.check("#xModule"); page.wait_for_timeout(500)
     xp.reload(); xp.wait_for_timeout(1000)
-    check("on again", len(xp.evaluate("window.__isaX.list('/tester/media')")) == 6)
+    check("on again", len(xp.evaluate("window.__isaX.list('/tester/media')")) == 8)
 
     # ---- 우클릭 동영상 저장 ----
     sizes = lambda: page.evaluate("""async () => { const d = await navigator.storage.getDirectory(); const o = {};
@@ -237,6 +247,14 @@ with sync_playwright() as p:
     check("menu unblocked on video", xp.evaluate("window.pageSaw") == 0)
     rclick(xp, "#v2b")
     check("second video of tweet", 30_000 in sizes().values() and 20_000 not in sizes().values())
+    # 겹쳐 있으면 위에 보이는 동영상을 저장한다 (X 의 크게 보기 창)
+    rclick(xp, "#vtop")
+    check("topmost video", 40_000 in sizes().values() and 20_000 not in sizes().values())
+    # 길이를 알 수 없는 응답은 받는 동안 진행 중 표시를 띄운다
+    badge, title = rclick(xp, "#vnl", wait=1500)
+    check("progress without length", badge == "...")
+    xp.wait_for_timeout(3000)
+    check("saved without length", 6_000 in sizes().values())
     before = len(sizes())
     badge, title = rclick(xp, "#v3")
     check("download failure", badge == "ERR" and len(sizes()) == before)
@@ -251,6 +269,9 @@ with sync_playwright() as p:
     badge, title = rclick(xp, "#ov1")
     check("needs reload", badge == "ERR" and sw.evaluate("chrome.i18n.getMessage('eXReload')") in title)
     xp.reload(); xp.wait_for_timeout(1000)
+    # 우클릭한 자리를 모르는 탭(확장 설치·갱신 전에 열린 탭)도 새로고침을 안내한다
+    badge, title = click(xp, "x-video")
+    check("needs reload without point", badge == "ERR" and sw.evaluate("chrome.i18n.getMessage('eXReload')") in title)
 
     # ---- 미디어탭 일괄 저장 ----
     def bulk(pg, wait=1500): return click(pg, "x-bulk", wait=wait)

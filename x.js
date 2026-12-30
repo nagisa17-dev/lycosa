@@ -26,12 +26,11 @@ async function sync() {
 }
 
 // 페이지 안에서 실행되는 함수: 우클릭한 자리의 동영상을 찾을 단서 { poster, tweetId }
+// 우클릭한 자리를 모르면(확장 설치·갱신 전에 열린 탭) { reload: true }, 그 자리에 동영상이 없으면 null
 function xVideoHint() {
-  const [x, y] = window.__isaPoint || [];
-  const video = [...document.querySelectorAll('video')].find((v) => {
-    const r = v.getBoundingClientRect();
-    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
-  });
+  if (!window.__isaPoint) return { reload: true };
+  // 겹쳐 있으면 가장 위에 보이는 동영상을 고른다 (크게 보기 창 아래에 타임라인 동영상이 남아 있는 경우)
+  const video = document.elementsFromPoint(...window.__isaPoint).find((el) => el.matches('video'));
   if (!video) return null;
   const href = video.closest('article')?.querySelector('a[href*="/status/"]')?.getAttribute('href') || location.pathname;
   return { poster: video.poster, tweetId: href.match(/\/status\/(\d+)/)?.[1] || '' };
@@ -50,15 +49,21 @@ async function fetchVideo(url) {
   const reader = res.body.getReader();
   const chunks = [];
   let got = 0;
-  let shown = -1;
+  let shown = '';
+  let touched = Date.now();
   chrome.action.setBadgeBackgroundColor({ color: 'gray' });
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     chunks.push(value);
     got += value.length;
-    const pct = total ? Math.floor(got * 100 / total) : 0;
-    if (total && pct !== shown) await chrome.action.setBadgeText({ text: `${shown = pct}%` });
+    // 길이를 모르면 진행 중이라는 표시만 한다
+    const text = total ? `${Math.floor(got * 100 / total)}%` : '...';
+    if (text !== shown || Date.now() - touched > 20000) {
+      // 표시가 그대로여도 20초마다 한 번은 확장 API 를 불러 서비스 워커가 잠들지 않게 한다
+      await chrome.action.setBadgeText({ text: shown = text });
+      touched = Date.now();
+    }
   }
   return new Blob(chunks, { type: 'video/mp4' });
 }
@@ -68,6 +73,7 @@ export async function saveXVideo(info, tab) {
   const frameIds = [info.frameId ?? 0];
   const [{ result: hint }] = await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds }, func: xVideoHint });
   if (!hint) throw new Error(t('eXNoVideo'));
+  if (hint.reload) throw new Error(t('eXReload'));
   const [{ result: found }] = await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds }, world: 'MAIN', args: [hint], func: xFind });
   if (!found) throw new Error(t('eXReload'));
   const best = found.media?.variants.reduce((a, b) => (b.bitrate > a.bitrate ? b : a), found.media.variants[0]);
