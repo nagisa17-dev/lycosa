@@ -5,8 +5,32 @@
 // 설정은 content.js 가 isa-x-tabs 이벤트로 보낸다. 받지 못하면 아무것도 하지 않는다
 //
 // Photos First for X (https://github.com/stland6338/x-profile-tab-defaults) 의 page.js 를 옮긴 것이다
-// MIT License, Copyright (c) 2026 tland
+//
+// MIT License
+//
+// Copyright (c) 2026 tland
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
 (() => {
+  // 프로필이 있는 본 사이트에서만 동작한다. help.x.com 같은 다른 사이트의 주소는 건드리지 않는다
+  if (!/^((www|mobile)\.)?(x|twitter)\.com$/.test(location.hostname)) return;
+
   let config = null; // { posts: 게시물 탭을 바꿀지, media: 미디어 탭을 바꿀지 }
 
   // /{name} 이 프로필이 아닌 X 의 주소 (소문자)
@@ -93,6 +117,7 @@
   const WATCH_MS = 15000;
   const WATCH_INTERVAL_MS = 250;
   const BROKEN_TTL_MS = 30 * 60 * 1000;
+  const BOUNCE_MS = 1000;
   const BROKEN_KEY = 'isa-x:broken';   // localStorage: { posts?: 만료 시각, media?: 만료 시각 }. 모든 탭이 함께 쓴다
   const PENDING_KEY = 'isa-x:pending'; // sessionStorage: 첫 로드의 location.replace 를 넘겨 이어서 확인할 내용
 
@@ -150,11 +175,20 @@
     store.set(sessionStorage, PENDING_KEY, null);
     if (typeof p.t !== 'number' || Date.now() - p.t > 20000) return;
     if (p.step === 'watch' && currentHref() === p.to) {
+      // 이 페이지가 곧바로 원래 주소로 되돌려 보내는 경우를 알아채도록 기록을 잠깐 남겨 둔다
+      // 페이지가 그대로 떠 있으면 지운다. 사용자가 원래 주소를 다시 여는 것을 되돌려 보냄으로 보지 않기 위해서다
+      store.set(sessionStorage, PENDING_KEY, p);
+      setTimeout(() => {
+        if (store.get(sessionStorage, PENDING_KEY)?.step === 'watch') store.set(sessionStorage, PENDING_KEY, null);
+      }, BOUNCE_MS);
       watchRender(p.to, () => {
         markBroken(p.kind, p.from, p.to);
         store.set(sessionStorage, PENDING_KEY, { step: 'verify', from: p.from, kind: p.kind, t: Date.now() });
         location.replace(p.from);
       });
+    } else if (p.step === 'watch' && currentHref() === p.from && Date.now() - p.t < BOUNCE_MS) {
+      // X 가 곧바로 원래 주소로 되돌려 보냈다. 다시 바꾸면 끝없이 반복되므로 이 종류를 멈춘다
+      markBroken(p.kind, p.from, p.to);
     } else if (p.step === 'verify' && currentHref() === p.from) {
       watchRender(p.from, () => setBroken(p.kind, false));
     }
@@ -184,12 +218,9 @@
   history.pushState = wrap(origPushState);
   history.replaceState = wrap(origReplaceState);
 
-  // 뒤로/앞으로 (이 스크립트가 낸 popstate 는 redirecting 중이라 건너뛴다)
+  // 뒤로/앞으로 돌아온 화면은 바꾸지 않는다. 이미 바꿔 둔 주소이거나 사용자가 직접 고른 주소다
   addEventListener('popstate', () => {
-    const prev = lastHref;
-    const now = currentHref();
-    lastHref = now;
-    if (!redirecting && now !== prev) onNavigate(prev);
+    lastHref = currentHref();
   });
 
   // X 가 화면을 그리기 전에 주소만 바꾸면 "페이지가 없습니다"가 되므로, 그 전에는 진짜 이동을 쓴다

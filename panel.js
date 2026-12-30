@@ -97,21 +97,24 @@ $('none').onclick = () => setAll(false);
 $('save').onclick = async () => {
   const list = selected();
   if (!list.length) return;
-  // 등록한 폴더가 없으면 여기서 고르게 한다
-  if (!dirs.length && !(await pickDir())) return;
-  // 폴더 권한이 풀려 있으면 이 클릭으로 다시 허용받는다
-  const dir = dirs[chosen];
-  if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') {
-    $('status').textContent = t('sDenied');
-    return;
-  }
   $('save').disabled = true;
-  $('status').textContent = t('pSaving');
-  const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen) });
-  $('save').disabled = false;
-  $('status').textContent = t('pSaved', res.saved)
-    + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
-    + (res.error ? ` (${res.error})` : '');
+  try {
+    // 등록한 폴더가 없으면 여기서 고르게 한다
+    if (!dirs.length && !(await pickDir())) return;
+    // 폴더 권한이 풀려 있으면 이 클릭으로 다시 허용받는다
+    const dir = dirs[chosen];
+    if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+      $('status').textContent = t('sDenied');
+      return;
+    }
+    $('status').textContent = t('pSaving');
+    const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen) });
+    $('status').textContent = t('pSaved', res.saved)
+      + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
+      + (res.error ? ` (${res.error})` : '');
+  } finally {
+    $('save').disabled = false;
+  }
 };
 
 $('copy').onclick = async () => {

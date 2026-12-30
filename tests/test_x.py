@@ -6,7 +6,7 @@ from PIL import Image
 from playwright.sync_api import sync_playwright
 
 EXT = str(pathlib.Path(__file__).resolve().parent.parent)
-HOSTS = ["x.com", "api.x.com", "pbs.twimg.com", "video.twimg.com"]
+HOSTS = ["x.com", "help.x.com", "api.x.com", "pbs.twimg.com", "video.twimg.com"]
 fails = []
 
 def check(name, cond):
@@ -103,6 +103,9 @@ addEventListener('popstate', () => { window.pops++; setTimeout(() => {
 }, 50); });
 window.go = (url) => { history.pushState({}, '', url); dispatchEvent(new PopStateEvent('popstate')); };
 </script>"""
+# 바꾼 주소가 원래 주소로 되돌려 보내는 프로필 (X 의 주소 규칙이 바뀐 경우)
+PAGES["/bouncer"] = PAGES["/alice"]
+PAGES["/bouncer/all"] = "<script>location.replace('/bouncer')</script>"
 EXPECTED_LOG = " ".join(str(len(API["/graphql/q1/" + k][1])) for k in ["UserMedia?p=1", "UserMedia?p=2", "Broken", "Broken", "Blob"])
 
 class H(http.server.BaseHTTPRequestHandler):
@@ -131,7 +134,7 @@ class H(http.server.BaseHTTPRequestHandler):
                 return
             name = url.path.split("/")[-1].split(".")[0]
             return self.send(200, "video/mp4", b"v" * VIDEO_SIZES[name])
-        if host == "x.com" and url.path in PAGES: return self.send(200, "text/html; charset=utf-8", PAGES[url.path].encode())
+        if host in ("x.com", "help.x.com") and url.path in PAGES: return self.send(200, "text/html; charset=utf-8", PAGES[url.path].encode())
         if host == "api.x.com" and self.path in API: return self.send(200, *API[self.path])
         self.send(404, "text/plain", b"")
 
@@ -351,12 +354,23 @@ with sync_playwright() as p:
     ap = ctx.new_page()
     ap.goto("https://x.com/alice"); ap.wait_for_timeout(800)
     check("first load posts -> all", where(ap) == "/alice/all")
-    ap.goto("https://x.com/alice/media"); ap.wait_for_timeout(800)
+    ap.goto("https://x.com/alice/media"); ap.wait_for_timeout(1500)   # 두 번 로드되므로 넉넉히 기다린다
     check("first load media -> photo", where(ap) == "/alice/media?filter=photo")
     ap.goto("https://x.com/alice/media?filter=video"); ap.wait_for_timeout(800)
     check("explicit filter kept", where(ap) == "/alice/media?filter=video")
+    # 바뀐 뒤 같은 주소를 곧 다시 열어도 멈추지 않는다
+    ap.goto("https://x.com/alice/media"); ap.wait_for_timeout(1500)
+    ap.goto("https://x.com/alice/media"); ap.wait_for_timeout(1500)
+    check("reopen is not a bounce", where(ap) == "/alice/media?filter=photo")
     ap.goto("https://x.com/explore"); ap.wait_for_timeout(800)
     check("reserved path kept", where(ap) == "/explore")
+    # 바꾼 주소가 원래 주소로 되돌려 보내면 반복하지 않고 그 종류를 멈춘다
+    ap.goto("https://x.com/bouncer"); ap.wait_for_timeout(1500)
+    check("bounce stops", where(ap) == "/bouncer" and "posts" in (ap.evaluate("localStorage.getItem('isa-x:broken')") or ""))
+    ap.evaluate("localStorage.clear()")
+    # x.com 의 다른 사이트(도움말 등)는 건드리지 않는다
+    ap.goto("https://help.x.com/alice"); ap.wait_for_timeout(800)
+    check("subdomain kept", where(ap) == "/alice")
     # 화면 안에서의 이동
     ap.goto("https://x.com/home"); ap.wait_for_timeout(800)
     def go(url, wait=300):
@@ -370,6 +384,10 @@ with sync_playwright() as p:
     check("manual unfiltered kept", go("/bob/media") == "/bob/media")
     check("spa reserved kept", go("/settings") == "/settings")
     check("status page kept", go("/bob/status/1") == "/bob/status/1")
+    # 뒤로 가기로 돌아온 화면은 직접 고른 것을 그대로 둔다
+    ap.evaluate("history.back()"); ap.wait_for_timeout(300)
+    ap.evaluate("history.back()"); ap.wait_for_timeout(300)
+    check("back keeps manual choice", where(ap) == "/bob/media")
     # 바꾼 주소가 없는 페이지면 되돌리고 그 종류를 멈춘다
     check("failsafe reverts", go("/ghost", 1500) == "/ghost")
     check("posts paused after failure", go("/carol") == "/carol")
@@ -398,7 +416,7 @@ with sync_playwright() as p:
     check("folder list", [o[0] for o in opts] == ["0", "1", "pick"] and opts[1][1] == "picked")
     check("default folder selected", pn.input_value("#dir") == "0")
     pn.fill("#minSize", "0")   # 미리보기가 작은 주소라 기본 최소 크기에 걸린다
-    pn.select_option("#dir", "1"); pn.click("#save"); pn.wait_for_timeout(3000)
+    pn.select_option("#dir", "1"); pn.evaluate("() => { const b = document.querySelector('#save'); b.click(); b.click(); }"); pn.wait_for_timeout(3000)
     check("saved to chosen folder", [f.split()[0] for f in page.evaluate(LIST, "picked")] == ["DIR1.jpg", "DIR2.jpg"])
     check("default folder unchanged", active() == 0)
     # 다른 폴더 선택: 고른 폴더가 등록되고 그 폴더로 저장된다 (폴더 선택 창은 자동화할 수 없어 대역을 쓴다)
