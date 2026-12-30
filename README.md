@@ -21,6 +21,7 @@ No build step, no dependencies, no network calls of its own. The UI is in Englis
 - **Markdown export.** Saves or copies the page (or the current selection) as Markdown.
 - **Re-enable right-click, selection and copy.** Per site, toggled with `Alt+1`.
 - **User-Agent switcher.** Pick from editable templates, per site or for all sites.
+- **X (Twitter) extras.** Saves X images at original size, saves X videos as MP4 from the right-click menu, and bulk-saves the photos of a profile's Media tab by scrolling it for you. Can be turned off in the options.
 
 ## Install
 
@@ -34,6 +35,8 @@ Shortcuts (`Alt+1` toggle right-click/selection unblock, `Alt+2` save the image 
 ## Permissions and privacy
 
 Lycosa sends nothing anywhere. It has no server, no analytics and no remote code. Settings stay in the browser's local extension storage.
+
+On x.com the X features read the responses X itself has already loaded, inside the page, to find image and video addresses. Lycosa makes no requests to X's API of its own and sends that data nowhere. Turn off "Enable X features" in the options and nothing is injected into x.com.
 
 | Permission | Why |
 | --- | --- |
@@ -49,6 +52,9 @@ Lycosa sends nothing anywhere. It has no server, no analytics and no remote code
 - Unblocking does not remove transparent overlays placed over images.
 - Sites that detect mobile devices by screen size or touch support may ignore the User-Agent change.
 - Converting animated images to another format keeps only the first frame.
+- X features depend on how X's site works today and may stop working when X changes. Reload X tabs that were open before the extension was installed or the X option was turned on.
+- X bulk save only covers what the Media tab loads while scrolling, and stops at 2000 photos. Photos from other accounts can slip in right after switching tabs; untick them in the panel. Videos are saved one at a time, and videos without an MP4 version (live streams) are not supported.
+- On X videos the browser's right-click menu replaces X's own video menu while the X option is on.
 
 ## Responsible use
 
@@ -56,7 +62,7 @@ Saving content, re-enabling copy and changing the User-Agent can conflict with a
 
 ## Development
 
-Plain JavaScript modules; edit and reload the extension. Smoke scripts in `tests/` load the extension into Playwright's bundled Chromium and print what each feature produced (they print results, they are not assertions).
+Plain JavaScript modules; edit and reload the extension. Smoke scripts in `tests/` load the extension into Playwright's bundled Chromium and print what each feature produced (they print results, they are not assertions). `tests/test_x.py` is different: it serves a fake x.com from a local HTTPS server, checks each result and exits non-zero on failure. It needs `openssl` on the PATH.
 
 ```
 pip install playwright pillow
@@ -64,6 +70,7 @@ playwright install chromium
 python tests/test_basic.py
 python tests/test_batch.py
 python tests/test_features.py
+python tests/test_x.py
 ```
 
 Native folder and save dialogs cannot be automated, so the scripts use the origin private file system as the target folder.
@@ -90,6 +97,7 @@ MIT. See [LICENSE](LICENSE).
 - 이미지 우클릭: 자동 형식/PNG/JPG/WebP/원본 저장, 등록한 다른 폴더에 저장, 폴더를 골라 저장.
 - 페이지 우클릭: 하위 이미지 일괄 저장, 하위 이미지 주소 복사, 이미지 선택 패널, 전체 페이지 캡처, 선택 영역 캡처, Markdown 저장.
 - 툴바 아이콘: 캡처(형식 선택), 이미지 선택 패널, Markdown 저장/복사, 드래그/우클릭 해제, User-Agent, 설정.
+- X(x.com): 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4), 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장"(자동으로 스크롤하며 사진을 모아 선택 패널에 표시, 최대 2000장). X 가 받아온 응답을 페이지 안에서 읽기만 하며 X 로 따로 요청을 보내지 않습니다. 옵션의 "X 기능 사용" 으로 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
 - 단축키: Alt+1 드래그/우클릭 해제, Alt+2 마우스가 올라간 이미지 저장. `chrome://extensions/shortcuts` 에서 변경.
 
 ### 저장 위치
