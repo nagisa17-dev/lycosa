@@ -133,6 +133,17 @@ export function hiresUrl(url, rules) {
   return url;
 }
 
+// X 이미지 주소(pbs.twimg.com/media/...)의 크기 이름만 바꾼다. 형식은 유지한다. X 이미지 주소가 아니면 null
+export function xSizedUrl(url, name) {
+  let u;
+  try { u = new URL(url); } catch { return null; }
+  const m = u.hostname === 'pbs.twimg.com' && u.pathname.match(/^(\/media\/[^.:/]+)(?:\.(\w+))?(?::\w+)?$/);
+  if (!m) return null;
+  return `https://pbs.twimg.com${m[1]}?format=${u.searchParams.get('format') || m[2] || 'jpg'}&name=${name}`;
+}
+
+export const xOrigUrl = (url) => xSizedUrl(url, 'orig');
+
 // 등록된 고정 폴더 목록 (v1.2 이전의 단일 폴더 설정을 이어받는다)
 export async function getDirs() {
   const dirs = await idbGet('dirs');

@@ -1,7 +1,7 @@
 // 우클릭 메뉴, 단축키, 팝업 요청을 받아 이미지 저장/캡처/Markdown/UA 기능으로 연결하는 서비스 워커
 import {
   EXT, getSettings, saveSettings, getDirs, detectFormat, convert,
-  baseName, applyNameRule, hiresUrl, writeToDir, sanitize
+  baseName, applyNameRule, hiresUrl, xOrigUrl, writeToDir, sanitize
 } from './common.js';
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
@@ -109,7 +109,8 @@ async function readAsDataUrl(url) {
 async function getSourceBlob(src, settings) {
   if (!src.url.startsWith('blob:')) {
     // 원본 해상도 주소를 먼저 시도하고, 실패하면 원래 주소로 받는다
-    const hi = settings.hires ? hiresUrl(src.url, settings.hiresRules) : src.url;
+    // X 이미지는 일반 규칙(쿼리 삭제)이 맞지 않아 따로 바꾼다
+    const hi = settings.hires ? xOrigUrl(src.url) || hiresUrl(src.url, settings.hiresRules) : src.url;
     if (hi !== src.url) {
       const blob = await fetchAny(hi, src.referer);
       if (blob) return { blob, url: hi };
