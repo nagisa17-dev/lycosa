@@ -313,5 +313,14 @@
  },
  "oXModule": {
   "message": "Enable X features: original-size images, video saving, media tab bulk save (reload open X tabs after changing)"
+ },
+ "mXVideo": {
+  "message": "Save X video"
+ },
+ "eXNoVideo": {
+  "message": "No downloadable video found here."
+ },
+ "eXReload": {
+  "message": "Reload this X tab, then try again."
  }
 }

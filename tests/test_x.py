@@ -16,6 +16,7 @@ def check(name, cond):
 def jpeg(w, h):
     buf = io.BytesIO(); Image.new("RGB", (w, h), (30, 30, 200)).save(buf, "JPEG"); return buf.getvalue()
 BIG, SMALL = jpeg(400, 300), jpeg(40, 30)
+VIDEO_SIZES = {"hi": 300_000, "lo": 10_000, "gif": 5_000, "v2a": 20_000, "v2b": 30_000}
 
 # 가짜 X 의 페이지와 API 응답. 경로 -> (내용 종류, 본문)
 PAGES = {}
@@ -44,7 +45,10 @@ api("/graphql/q1/UserMedia?p=1", [
 api("/graphql/q1/UserMedia?p=2", [
     old_tweet("1003", [photo("P3")]),
     tweet("1004", [video("https://pbs.twimg.com/tweet_video_thumb/G1.jpg", [(0, "gif")], "animated_gif")]),
-    tweet("1005", [])])
+    tweet("1005", []),
+    tweet("1006", [video("https://pbs.twimg.com/amplify_video_thumb/8/img/V2A.jpg", [(832000, "v2a")]),
+                   video("https://pbs.twimg.com/amplify_video_thumb/8/img/V2B.jpg", [(832000, "v2b")])]),
+    tweet("1007", [video("https://pbs.twimg.com/amplify_video_thumb/7/img/V3.jpg", [(832000, "fail/v3")])])])
 API["/graphql/q1/Broken"] = ("application/json", b'{"data": not json')
 API["/graphql/q1/Blob"] = ("application/json", b'{"rest_id":"1","media_entities2":[]}')
 LOAD = """
@@ -53,7 +57,16 @@ const xhr = (u, type) => new Promise((r) => { const x = new XMLHttpRequest(); x.
   x.onload = () => r(type ? x.response.size : x.responseText.length); x.send(); });
 const viaFetch = async (u) => (await (await fetch(A + u)).text()).length;
 """
-PAGES["/tester/media"] = "<p id=log></p><script>" + LOAD + """
+VID = '<video id="%s" poster="https://pbs.twimg.com/%s" style="display:block;width:300px;height:120px"></video>'
+ARTICLES = """
+<article style="position:relative"><a href="/tester/status/1002">link</a>%s<div id="ov1" style="position:absolute;left:0;top:0;width:300px;height:140px"></div></article>
+<article><a href="/tester/status/1006">link</a>%s%s</article>
+<article><a href="/tester/status/1007">link</a>%s</article>
+<p id="plain">plain text</p>
+<script>window.pageSaw = 0; document.addEventListener('contextmenu', (e) => { window.pageSaw++; e.preventDefault(); }, true);</script>
+""" % (VID % ("v1", "ext_tw_video_thumb/9/pu/img/V1"), VID % ("v2a", "amplify_video_thumb/8/img/V2A"),
+       VID % ("v2b", "amplify_video_thumb/8/img/V2B"), VID % ("v3", "amplify_video_thumb/7/img/V3"))
+PAGES["/tester/media"] = "<p id=log></p>" + ARTICLES + "<script>" + LOAD + """
 (async () => { document.getElementById('log').textContent = [await xhr('UserMedia?p=1'), await viaFetch('UserMedia?p=2'),
   await xhr('Broken'), await viaFetch('Broken'), await xhr('Blob', 'blob')].join(' '); })();
 </script>"""
@@ -76,6 +89,10 @@ class H(http.server.BaseHTTPRequestHandler):
             orig = q.get("name") == ["orig"]
             if orig and url.path.endswith("/BBB"): return self.send(404, "text/plain", b"")
             return self.send(200, "image/jpeg", BIG if orig else SMALL)
+        if host == "video.twimg.com":
+            if "fail" in url.path: return self.send(403, "text/plain", b"")
+            name = url.path.split("/")[-1].split(".")[0]
+            return self.send(200, "video/mp4", b"v" * VIDEO_SIZES[name])
         if host == "x.com" and url.path in PAGES: return self.send(200, "text/html; charset=utf-8", PAGES[url.path].encode())
         if host == "api.x.com" and self.path in API: return self.send(200, *API[self.path])
         self.send(404, "text/plain", b"")
@@ -132,6 +149,9 @@ with sync_playwright() as p:
                     [menu, url, tab_id(pg), pg.url])
         pg.wait_for_timeout(wait)
         return sw.evaluate("async () => [await chrome.action.getBadgeText({}), await chrome.action.getTitle({})]")
+    def rclick(pg, sel, menu="x-video", wait=2500):
+        pg.bring_to_front(); pg.click(sel, button="right"); pg.keyboard.press("Escape")
+        return click(pg, menu, wait=wait)
 
     # ---- 원본 주소 ----
     got = page.evaluate("""async () => { const m = await import('./common.js'); return [
@@ -170,7 +190,7 @@ with sync_playwright() as p:
     xp.on("pageerror", lambda e: xerrs.append(str(e)))
     xp.goto("https://x.com/tester/media"); xp.wait_for_timeout(1000)
     items = xp.evaluate("window.__isaX.list('/tester/media')")
-    check("store ids", [i["tweetId"] for i in items] == ["1001", "1002", "1003", "1004"])
+    check("store ids", [i["tweetId"] for i in items] == ["1001", "1002", "1003", "1004", "1006", "1007"])
     check("photo urls", [m["url"] for m in items[0]["media"]] ==
           ["https://pbs.twimg.com/media/P1.jpg", "https://pbs.twimg.com/media/P2.jpg"])
     check("photo size", [items[0]["media"][0][k] for k in ("type", "w", "h")] == ["photo", 800, 600])
@@ -191,7 +211,31 @@ with sync_playwright() as p:
     check("off", xp.evaluate("typeof window.__isaX") == "undefined")
     page.check("#xModule"); page.wait_for_timeout(500)
     xp.reload(); xp.wait_for_timeout(1000)
-    check("on again", len(xp.evaluate("window.__isaX.list('/tester/media')")) == 4)
+    check("on again", len(xp.evaluate("window.__isaX.list('/tester/media')")) == 6)
+
+    # ---- 우클릭 동영상 저장 ----
+    sizes = lambda: page.evaluate("""async () => { const d = await navigator.storage.getDirectory(); const o = {};
+      for await (const [n, h] of d.entries()) if (n.endsWith('.mp4')) o[n] = (await h.getFile()).size; return o; }""")
+    rclick(xp, "#ov1")
+    check("best variant", 300_000 in sizes().values())
+    # X 가 막는 우클릭을 동영상 위에서만 푼다
+    check("menu unblocked on video", xp.evaluate("window.pageSaw") == 0)
+    rclick(xp, "#v2b")
+    check("second video of tweet", 30_000 in sizes().values() and 20_000 not in sizes().values())
+    before = len(sizes())
+    badge, title = rclick(xp, "#v3")
+    check("download failure", badge == "ERR" and len(sizes()) == before)
+    badge, title = rclick(xp, "#plain")
+    check("no video here", badge == "ERR")
+    check("page menu kept elsewhere", xp.evaluate("window.pageSaw") == 1)
+    # 보관소가 없는 탭 (모듈을 끈 채 연 탭에서 다시 켠 경우)
+    page.uncheck("#xModule"); page.wait_for_timeout(500); xp.reload(); xp.wait_for_timeout(500)
+    check("menu removed when off", sw.evaluate("() => new Promise(r => chrome.contextMenus.update('x-video', {}, () => r(!!chrome.runtime.lastError)))"))
+    page.check("#xModule"); page.wait_for_timeout(500)
+    check("menu exists", sw.evaluate("() => new Promise(r => chrome.contextMenus.update('x-video', {}, () => r(!chrome.runtime.lastError)))"))
+    badge, title = rclick(xp, "#ov1")
+    check("needs reload", badge == "ERR" and sw.evaluate("chrome.i18n.getMessage('eXReload')") in title)
+    xp.reload(); xp.wait_for_timeout(1000)
 
     ctx.close()
 

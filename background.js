@@ -1,12 +1,12 @@
 // 우클릭 메뉴, 단축키, 팝업 요청을 받아 이미지 저장/캡처/Markdown/UA 기능으로 연결하는 서비스 워커
 import {
   EXT, getSettings, saveSettings, getDirs, detectFormat, convert,
-  baseName, applyNameRule, hiresUrl, xOrigUrl, writeToDir, sanitize
+  baseName, applyNameRule, hiresUrl, xOrigUrl, writeToDir, sanitize, X_MATCHES
 } from './common.js';
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
 import { syncUa } from './ua.js';
-import { syncX } from './x.js';
+import { syncX, saveXVideo } from './x.js';
 import { t } from './common.js';
 
 let menuChain = Promise.resolve();
@@ -40,6 +40,10 @@ function buildMenus() {
     };
     for (const [id, title] of Object.entries(page)) {
       chrome.contextMenus.create({ id, title, contexts: ['all'] });
+    }
+    // X 전용 항목은 x.com 에서만 보인다
+    if (settings.xModule) {
+      chrome.contextMenus.create({ id: 'x-video', title: t('mXVideo'), contexts: ['all'], documentUrlPatterns: X_MATCHES });
     }
   });
   return menuChain;
@@ -362,7 +366,8 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
     panel: () => openPanel(tab),
     'cap-full': () => capture(tab, 'full'),
     'cap-area': () => capture(tab, 'area'),
-    'md-save': () => markdown(tab, false)
+    'md-save': () => markdown(tab, false),
+    'x-video': () => saveXVideo(info, tab)
   };
   run(page[info.menuItemId] || (() => save(info, tab)));
 });
