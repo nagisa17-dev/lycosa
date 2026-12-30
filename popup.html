@@ -3,24 +3,27 @@
 <head>
 <meta charset="utf-8">
 <title>Lycosa</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-  body { font-family: system-ui, sans-serif; width: 320px; box-sizing: border-box; margin: 0; padding: 12px; color: #222; background: #fff; font-size: 13px; }
+  body { width: 320px; box-sizing: border-box; margin: 0; padding: 12px; font-size: 13px; }
   h1 { font-size: 15px; margin: 0; }
-  h2 { font-size: 13px; margin: 12px 0 6px; border-bottom: 1px solid #ddd; padding-bottom: 3px; }
+  h2 { font-size: 12px; margin: 14px 0 6px; color: var(--muted); font-weight: 600; }
   label { display: block; margin: 6px 0; }
   select { max-width: 200px; }
-  .note { color: #666; font-size: 12px; }
-  #saved { position: fixed; top: 12px; right: 16px; color: green; }
+  #dirRow { margin: 10px 0 0; padding: 6px 8px; background: var(--panel); border-radius: 6px; }
+  #more { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 8px; }
+  #more summary { cursor: pointer; color: var(--muted); }
 </style>
 </head>
 <body>
 <h1 id="title">Lycosa</h1>
 <div id="host" class="note"></div>
 <div id="saved" hidden data-i18n="saved"></div>
+<label id="dirRow" hidden><span data-i18n="uDir"></span> <select id="dir"></select></label>
 
 <fieldset id="main" style="border: 0; margin: 0; padding: 0; min-width: 0;">
   <h2 data-i18n="uCapture"></h2>
-  <button data-capture="full" data-i18n="uFull"></button>
+  <button class="primary" data-capture="full" data-i18n="uFull"></button>
   <button data-capture="visible" data-i18n="uVisible"></button>
   <button data-capture="area" data-i18n="uArea"></button>
   <label><span data-i18n="uFormat"></span>
@@ -41,11 +44,14 @@
 
   <h2 data-i18n="uDragfree"></h2>
   <label><input type="checkbox" id="dragfree"> <span data-i18n="uDragChk"></span></label>
-  <div class="note"><span data-i18n="uShortcut"></span> <span id="shortcut"></span> <button id="editShortcut" data-i18n="uEditShortcut"></button></div>
 
-  <h2>User-Agent</h2>
-  <label><span data-i18n="uUaSite"></span> <select id="uaSite"></select></label>
-  <label><span data-i18n="uUaGlobal"></span> <select id="uaGlobal"></select></label>
+  <details id="more">
+    <summary data-i18n="uMore"></summary>
+    <div class="note"><span data-i18n="uShortcut"></span> <span id="shortcut"></span> <button id="editShortcut" data-i18n="uEditShortcut"></button></div>
+    <h2>User-Agent</h2>
+    <label><span data-i18n="uUaSite"></span> <select id="uaSite"></select></label>
+    <label><span data-i18n="uUaGlobal"></span> <select id="uaGlobal"></select></label>
+  </details>
 </fieldset>
 
 <p><button id="options" data-i18n="uOptions"></button></p>

@@ -14,7 +14,7 @@ No build step, no dependencies, no network calls of its own. The UI is in Englis
 
 - **Save images in a chosen format.** Detects the real format from the file bytes and converts per a source-format table (default: AVIF and WebP become PNG). Right-click menu: auto, PNG, JPG, WebP, original.
 - **Save location that sticks.** Writes straight into folders you register (File System Access API), with no dialog. Several folders can be registered and picked from the right-click menu. A classic save dialog mode is also available.
-- **Bulk save and URL copy.** Save or copy the URLs of every image under the element you right-clicked, or open the image picker panel to filter by size, choose, and pick which registered folder to save into.
+- **Bulk save and URL copy.** Save or copy the URLs of every image under the element you right-clicked, or open the image picker panel to filter by size, choose (Shift+click selects a range), and pick which registered folder to save into.
 - **Original-resolution fetch.** Rewrites thumbnail URLs with editable regex rules and falls back to the original URL when that fails.
 - **File name rules and subfolders.** `{name}`, `{n}`, `{date}`, `{host}`; optional subfolder per page title or domain.
 - **Page capture.** Full page, visible area, or a dragged region, saved as PNG, JPG or PDF.
@@ -63,7 +63,7 @@ Saving content, re-enabling copy and changing the User-Agent can conflict with a
 
 ## Development
 
-Plain JavaScript modules; edit and reload the extension. Smoke scripts in `tests/` load the extension into Playwright's bundled Chromium and print what each feature produced (they print results, they are not assertions). `tests/test_x.py` is different: it serves a fake x.com from a local HTTPS server, checks each result and exits non-zero on failure. It needs `openssl` on the PATH.
+Plain JavaScript modules; edit and reload the extension. Smoke scripts in `tests/` load the extension into Playwright's bundled Chromium and print what each feature produced (they print results, they are not assertions). `tests/test_x.py` is different: it serves a fake x.com from a local HTTPS server, checks each result and exits non-zero on failure. It needs `openssl` on the PATH. `tests/test_ui.py` checks the popup, options and panel layout the same way.
 
 ```
 pip install playwright pillow
@@ -73,6 +73,7 @@ python tests/test_batch.py
 python tests/test_features.py
 python tests/test_x.py
 python tests/test_frames.py
+python tests/test_ui.py
 ```
 
 Native folder and save dialogs cannot be automated, so the scripts use the origin private file system as the target folder.
@@ -104,6 +105,7 @@ MIT. See [LICENSE](LICENSE).
 - X(x.com): 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4), 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장"(자동으로 스크롤하며 사진을 모아 선택 패널에 표시, 최대 2000장. 미디어 탭의 [동영상]에서 실행하면 동영상을 모아 mp4 로 저장). X 가 받아온 응답을 페이지 안에서 읽기만 하며 X 로 따로 요청을 보내지 않습니다. 옵션의 "X 기능 사용" 으로 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
 - X 프로필: 게시물 탭은 [전체], 미디어 탭은 [사진]으로 열립니다. 드롭다운에서 직접 고른 것은 그대로 두며, 옵션에서 각각 끌 수 있습니다.
 - 이미지 선택 패널: "저장 위치" 에서 등록한 폴더를 골라 저장할 수 있습니다. 등록한 폴더를 고르면 기본 폴더는 바뀌지 않습니다.
+- 팝업 위쪽의 "저장 폴더" 에서 기본 저장 폴더를 바로 바꿀 수 있습니다. 선택 패널에서는 Shift+클릭으로 범위를 선택합니다. 화면은 시스템의 다크 모드를 따릅니다.
 - 단축키: Alt+1 드래그/우클릭 해제, Alt+2 마우스가 올라간 이미지 저장. `chrome://extensions/shortcuts` 에서 변경.
 
 ### 저장 위치

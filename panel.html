@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>Lycosa</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-  body { font-family: system-ui, sans-serif; margin: 0; padding: 0 16px 16px; color: #222; background: #fff; font-size: 13px; }
-  #toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: #fff; border-bottom: 1px solid #ddd; }
+  body { margin: 0; padding: 0 16px 16px; font-size: 13px; }
+  #toolbar { position: sticky; top: 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
   #minSize { width: 80px; }
   #grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; margin-top: 12px; }
-  .tile { border: 1px solid #ddd; padding: 6px; text-align: center; cursor: pointer; }
+  .tile { border: 1px solid var(--line); border-radius: 6px; padding: 6px; text-align: center; cursor: pointer; user-select: none; }
+  .tile:hover { border-color: var(--accent); }
   .tile[hidden] { display: none; }
   .tile input { display: block; margin: 0 0 4px; }
   .tile img { width: 140px; height: 140px; object-fit: contain; }
-  .note { color: #666; font-size: 12px; }
 </style>
 </head>
 <body>
@@ -22,7 +23,7 @@
   <button id="none" data-i18n="pNone"></button>
   <span id="count"></span>
   <label><span data-i18n="pDir"></span> <select id="dir"></select></label>
-  <button id="save" data-i18n="pSave"></button>
+  <button id="save" class="primary" data-i18n="pSave"></button>
   <button id="copy" data-i18n="pCopy"></button>
   <span id="status"></span>
 </div>

@@ -3,60 +3,41 @@
 <head>
 <meta charset="utf-8">
 <title>Lycosa</title>
+<link rel="stylesheet" href="ui.css">
 <style>
-  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; color: #222; background: #fff; }
+  body { max-width: 640px; margin: 24px auto; padding: 0 16px; font-size: 14px; }
   h1 { font-size: 20px; }
-  h2 { font-size: 15px; margin-top: 24px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  #nav { position: sticky; top: 0; display: flex; gap: 16px; padding: 8px 0; background: var(--bg); border-bottom: 1px solid var(--line); }
+  #nav a { text-decoration: none; }
+  section { margin: 20px 0; padding: 4px 16px 16px; border: 1px solid var(--line); border-radius: 8px; scroll-margin-top: 48px; }
+  h2 { font-size: 16px; margin: 12px 0 0; }
+  h3 { font-size: 13px; margin: 18px 0 6px; color: var(--muted); font-weight: 600; }
   label { display: block; margin: 6px 0; }
   table { border-collapse: collapse; }
-  td { border: 1px solid #ddd; padding: 4px 12px; }
-  .note { color: #666; font-size: 12px; }
-  textarea { display: block; box-sizing: border-box; width: 100%; font-family: monospace; }
-  #saved { position: fixed; top: 12px; right: 16px; color: green; }
+  td { border: 1px solid var(--line); padding: 4px 12px; }
+  textarea { display: block; box-sizing: border-box; width: 100%; font-family: monospace; font-size: 12px; margin-bottom: 6px; }
+  input[type="number"] { width: 80px; }
+  input[type="text"] { width: 240px; }
+  #dirs p { margin: 6px 0; }
 </style>
 </head>
 <body>
 <h1 id="title">Lycosa</h1>
 <div id="saved" hidden data-i18n="saved"></div>
+<nav id="nav"><a href="#gSave" data-i18n="gSave"></a><a href="#gImage" data-i18n="gImage"></a><a href="#gX" data-i18n="oXTitle"></a><a href="#gEtc" data-i18n="gEtc"></a></nav>
 
-<h2 data-i18n="oMode"></h2>
+<section id="gSave">
+<h2 data-i18n="gSave"></h2>
+<h3 data-i18n="oMode"></h3>
 <label><input type="radio" name="mode" value="folder"> <span data-i18n="oModeFolder"></span></label>
 <label><input type="radio" name="mode" value="dialog"> <span data-i18n="oModeDialog"></span></label>
 
-<h2 data-i18n="oDirs"></h2>
+<h3 data-i18n="oDirs"></h3>
 <div id="dirs"></div>
 <button id="addDir" data-i18n="oAddDir"></button>
 <p class="note" data-i18n="oDirsNote"></p>
 
-<h2 data-i18n="oMap"></h2>
-<table id="map"></table>
-
-<h2 data-i18n="oName"></h2>
-<input type="text" id="nameRule">
-<p class="note" data-i18n="oNameNote"></p>
-
-<h2 data-i18n="oHires"></h2>
-<label><input type="checkbox" id="hires"> <span data-i18n="oHiresChk"></span></label>
-<textarea id="hiresRules" rows="6" spellcheck="false"></textarea>
-<button id="resetRules" data-i18n="oResetRules"></button>
-<p class="note" data-i18n="oRulesNote"></p>
-
-<h2 data-i18n="oXTitle"></h2>
-<label><input type="checkbox" id="xModule"> <span data-i18n="oXModule"></span></label>
-<label><input type="checkbox" id="xPostsAll"> <span data-i18n="oXPostsAll"></span></label>
-<label><input type="checkbox" id="xMediaPhoto"> <span data-i18n="oXMediaPhoto"></span></label>
-
-<h2 data-i18n="oQuality"></h2>
-<input type="number" id="quality" min="1" max="100">
-
-<h2 data-i18n="oCapFmt"></h2>
-<select id="captureFormat">
-  <option value="png">PNG</option>
-  <option value="jpg">JPG</option>
-  <option value="pdf">PDF</option>
-</select>
-
-<h2 data-i18n="oSub"></h2>
+<h3 data-i18n="oSub"></h3>
 <select id="subfolder">
   <option value="none" data-i18n="oSubNone"></option>
   <option value="title" data-i18n="oSubTitle"></option>
@@ -64,17 +45,54 @@
 </select>
 <p class="note" data-i18n="oSubNote"></p>
 
-<h2 data-i18n="oMin"></h2>
+<h3 data-i18n="oName"></h3>
+<input type="text" id="nameRule">
+<p class="note" data-i18n="oNameNote"></p>
+</section>
+
+<section id="gImage">
+<h2 data-i18n="gImage"></h2>
+<h3 data-i18n="oMap"></h3>
+<table id="map"></table>
+
+<h3 data-i18n="oQuality"></h3>
+<input type="number" id="quality" min="1" max="100">
+
+<h3 data-i18n="oHires"></h3>
+<label><input type="checkbox" id="hires"> <span data-i18n="oHiresChk"></span></label>
+<textarea id="hiresRules" rows="6" spellcheck="false"></textarea>
+<button id="resetRules" data-i18n="oResetRules"></button>
+<p class="note" data-i18n="oRulesNote"></p>
+
+<h3 data-i18n="oMin"></h3>
 <input type="number" id="minSize" min="0">
 <p class="note" data-i18n="oMinNote"></p>
+</section>
 
-<h2 data-i18n="oUa"></h2>
+<section id="gX">
+<h2 data-i18n="oXTitle"></h2>
+<label><input type="checkbox" id="xModule"> <span data-i18n="oXModule"></span></label>
+<label><input type="checkbox" id="xPostsAll"> <span data-i18n="oXPostsAll"></span></label>
+<label><input type="checkbox" id="xMediaPhoto"> <span data-i18n="oXMediaPhoto"></span></label>
+</section>
+
+<section id="gEtc">
+<h2 data-i18n="gEtc"></h2>
+<h3 data-i18n="oCapFmt"></h3>
+<select id="captureFormat">
+  <option value="png">PNG</option>
+  <option value="jpg">JPG</option>
+  <option value="pdf">PDF</option>
+</select>
+
+<h3 data-i18n="oUa"></h3>
 <textarea id="uaTemplates" rows="8" spellcheck="false"></textarea>
 <button id="resetUa" data-i18n="oResetUa"></button>
 <p class="note" data-i18n="oUaNote"></p>
 
-<h2 data-i18n="oDragHosts"></h2>
+<h3 data-i18n="oDragHosts"></h3>
 <textarea id="dragfreeHosts" rows="5" spellcheck="false"></textarea>
+</section>
 
 <script type="module" src="options.js"></script>
 </body>

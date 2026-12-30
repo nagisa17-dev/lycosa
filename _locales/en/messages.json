@@ -352,5 +352,20 @@
  },
  "pVideo": {
   "message": "Video"
+ },
+ "gSave": {
+  "message": "Saving"
+ },
+ "gImage": {
+  "message": "Images"
+ },
+ "gEtc": {
+  "message": "Other"
+ },
+ "uDir": {
+  "message": "Save folder"
+ },
+ "uMore": {
+  "message": "More"
  }
 }

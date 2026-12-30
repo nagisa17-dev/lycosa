@@ -11,6 +11,9 @@ $('minSize').value = (await getSettings()).minSize;
 // meta: X 미디어탭에서 모은 사진·동영상의 미리보기 주소와 원본 크기 (그 밖에는 없다). video: 목록이 X 동영상이다
 const { urls, meta = {}, video, pageUrl, title } = await chrome.runtime.sendMessage({ type: 'list-images', tabId, x: params.has('x'), path: params.get('path'), kind: params.get('kind') });
 
+// Shift+클릭 범위 선택의 기준이 되는, 마지막으로 누른 타일
+let anchor = null;
+
 const tiles = urls.map((url) => {
   const tile = document.createElement('div');
   tile.className = 'tile';
@@ -34,6 +37,14 @@ const tiles = urls.map((url) => {
 
   tile.onclick = (e) => {
     if (e.target !== box) box.checked = !box.checked;
+    // Shift 를 누른 채 누르면 마지막으로 누른 타일부터 여기까지를 같은 상태로 맞춘다
+    const shown = visible();
+    const from = shown.indexOf(anchor);
+    const to = shown.indexOf(item);
+    if (e.shiftKey && from >= 0) {
+      for (const it of shown.slice(Math.min(from, to), Math.max(from, to) + 1)) it.box.checked = box.checked;
+    }
+    anchor = item;
     count();
   };
   tile.append(box, img, size);
@@ -98,6 +109,7 @@ $('save').onclick = async () => {
   const list = selected();
   if (!list.length) return;
   $('save').disabled = true;
+  let progress;
   try {
     // 등록한 폴더가 없으면 여기서 고르게 한다
     if (!dirs.length && !(await pickDir())) return;
@@ -108,11 +120,17 @@ $('save').onclick = async () => {
       return;
     }
     $('status').textContent = t('pSaving');
+    // 서비스 워커가 배지에 적는 진행 상황(3/20)을 옮겨 보여 준다
+    progress = setInterval(async () => {
+      $('status').textContent = `${t('pSaving')} ${await chrome.action.getBadgeText({})}`;
+    }, 500);
     const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen), video });
+    clearInterval(progress);
     $('status').textContent = t('pSaved', res.saved)
       + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
       + (res.error ? ` (${res.error})` : '');
   } finally {
+    clearInterval(progress);
     $('save').disabled = false;
   }
 };

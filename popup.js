@@ -1,5 +1,5 @@
 // 툴바 팝업: 캡처, 이미지 패널, Markdown, 드래그 해제, User-Agent 설정
-import { getSettings, saveSettings, parseUaTemplates, isX, t, applyI18n } from './common.js';
+import { getSettings, saveSettings, getDirs, setActiveDir, parseUaTemplates, isX, t, applyI18n } from './common.js';
 
 applyI18n();
 
@@ -12,13 +12,30 @@ $('title').textContent = `Lycosa v${chrome.runtime.getManifest().version}`;
 $('host').textContent = host || t('eUnavailable');
 $('options').onclick = () => chrome.runtime.openOptionsPage();
 
+function flash() {
+  $('saved').hidden = false;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($('saved').hidden = true), 1500);
+}
+
 async function change(mutate) {
   const s = await getSettings();
   mutate(s);
   await saveSettings(s);
-  $('saved').hidden = false;
-  clearTimeout(timer);
-  timer = setTimeout(() => ($('saved').hidden = true), 1500);
+  flash();
+}
+
+// 지금 저장되는 폴더를 보여 주고 바꾼다. 폴더 고정 방식이고 등록한 폴더가 있을 때만 보인다
+const dirs = await getDirs();
+const { mode, activeDir } = await getSettings();
+if (mode === 'folder' && dirs.length) {
+  $('dir').replaceChildren(...dirs.map((d, i) => new Option(d.name, i)));
+  $('dir').value = activeDir;
+  $('dir').onchange = async () => {
+    await setActiveDir(Number($('dir').value));
+    flash();
+  };
+  $('dirRow').hidden = false;
 }
 
 async function send(message) {

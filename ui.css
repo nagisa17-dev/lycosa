@@ -1,0 +1,39 @@
+/* 팝업, 옵션, 선택 패널, 저장 창이 함께 쓰는 스타일. 색은 시스템의 밝은/어두운 설정을 따른다 */
+:root {
+  color-scheme: light dark;
+  --bg: #fff;
+  --fg: #1f2328;
+  --muted: #656d76;
+  --line: #d0d7de;
+  --panel: #f6f8fa;
+  --accent: #0969da;
+  --accent-fg: #fff;
+  --ok: #1a7f37;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1f22;
+    --fg: #e6e6e6;
+    --muted: #9aa0a6;
+    --line: #3c4043;
+    --panel: #2a2b2f;
+    --accent: #4c9aff;
+    --accent-fg: #0b0c0e;
+    --ok: #57ab5a;
+  }
+}
+/* display 를 정한 요소도 hidden 속성으로 숨겨지게 한다 */
+[hidden] { display: none !important; }
+body { font-family: system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+button, select, textarea, input[type="text"], input[type="number"] {
+  font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px;
+}
+button { background: var(--panel); padding: 4px 12px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: default; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
+a { color: var(--accent); }
+.note { color: var(--muted); font-size: 12px; }
+#saved { position: fixed; top: 12px; right: 16px; color: var(--ok); }

@@ -213,10 +213,10 @@
   "message": "저장 중..."
  },
  "pSaved": {
-  "message": "$1장 저장"
+  "message": "$1개 저장"
  },
  "pFailed": {
-  "message": "$1장 실패"
+  "message": "$1개 실패"
  },
  "pCopied": {
   "message": "$1개 복사"
@@ -352,5 +352,20 @@
  },
  "pVideo": {
   "message": "동영상"
+ },
+ "gSave": {
+  "message": "저장"
+ },
+ "gImage": {
+  "message": "이미지"
+ },
+ "gEtc": {
+  "message": "기타"
+ },
+ "uDir": {
+  "message": "저장 폴더"
+ },
+ "uMore": {
+  "message": "더 보기"
  }
 }
