@@ -8,8 +8,8 @@ const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
 const tabId = Number(params.get('tab'));
 $('minSize').value = (await getSettings()).minSize;
-// meta: X 미디어탭에서 모은 사진의 미리보기 주소와 원본 크기 (그 밖에는 없다)
-const { urls, meta = {}, pageUrl, title } = await chrome.runtime.sendMessage({ type: 'list-images', tabId, x: params.has('x'), path: params.get('path') });
+// meta: X 미디어탭에서 모은 사진·동영상의 미리보기 주소와 원본 크기 (그 밖에는 없다). video: 목록이 X 동영상이다
+const { urls, meta = {}, video, pageUrl, title } = await chrome.runtime.sendMessage({ type: 'list-images', tabId, x: params.has('x'), path: params.get('path'), kind: params.get('kind') });
 
 const tiles = urls.map((url) => {
   const tile = document.createElement('div');
@@ -26,7 +26,7 @@ const tiles = urls.map((url) => {
   const item = { url, tile, box, dims };
 
   img.onload = () => {
-    size.textContent = dims().join(' x ');
+    size.textContent = (video ? `${t('pVideo')} ` : '') + dims().join(' x ');
     filter();
   };
   img.onerror = () => (size.textContent = t('pPreviewFail'));
@@ -108,7 +108,7 @@ $('save').onclick = async () => {
       return;
     }
     $('status').textContent = t('pSaving');
-    const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen) });
+    const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen), video });
     $('status').textContent = t('pSaved', res.saved)
       + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
       + (res.error ? ` (${res.error})` : '');

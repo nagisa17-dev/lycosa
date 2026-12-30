@@ -16,7 +16,7 @@ def check(name, cond):
 def jpeg(w, h):
     buf = io.BytesIO(); Image.new("RGB", (w, h), (30, 30, 200)).save(buf, "JPEG"); return buf.getvalue()
 BIG, SMALL = jpeg(400, 300), jpeg(40, 30)
-VIDEO_SIZES = {"hi": 300_000, "lo": 10_000, "gif": 5_000, "v2a": 20_000, "v2b": 30_000, "top": 40_000}
+VIDEO_SIZES = {"hi": 300_000, "lo": 10_000, "gif": 5_000, "v2a": 20_000, "v2b": 30_000, "top": 40_000, "b1": 50_000, "b1lo": 1_000, "b2": 60_000, "bgif": 7_000}
 
 # 가짜 X 의 페이지와 API 응답. 경로 -> (내용 종류, 본문)
 PAGES = {}
@@ -88,6 +88,14 @@ more(); addEventListener('scroll', () => { if (innerHeight + scrollY >= document
 </script>""" % (pages, user)
 scroller("scroller", 3)
 scroller("slow", 20)
+# 동영상 탭 일괄 저장용: 사진 1장, 동영상 3개(하나는 받기 실패), 움직이는 GIF 1개
+api("/graphql/q1/Vids", [
+    tweet("2001", [photo("VP1")]),
+    tweet("2002", [video("https://pbs.twimg.com/amplify_video_thumb/21/img/B1.jpg", [(256000, "vb/b1lo"), (2176000, "vb/b1")])]),
+    tweet("2003", [video("https://pbs.twimg.com/amplify_video_thumb/22/img/B2.jpg", [(832000, "vb/b2")])]),
+    tweet("2004", [video("https://pbs.twimg.com/amplify_video_thumb/23/img/B3.jpg", [(832000, "fail/b3")])]),
+    tweet("2005", [video("https://pbs.twimg.com/tweet_video_thumb/BG.jpg", [(0, "vb/bgif")], "animated_gif")])])
+PAGES["/vids/media"] = "<script>" + LOAD + "xhr('Vids');</script>"
 PAGES["/tester/status/1"] = "<script>" + LOAD + "xhr('UserMedia?p=1');</script>"
 PAGES["/empty/media"] = '<img src="https://pbs.twimg.com/media/AAA?format=jpg&name=small" width=40 height=30>'
 # 탭 기본값 확인용: 프로필 첫 로드, 프로필이 아닌 주소, X 처럼 주소만 바꾸는 화면
@@ -339,6 +347,27 @@ with sync_playwright() as p:
         bulk(ep); check("no scroll without store", ep.locator("#__isa_x").count() == 0)
     pn = panel_after(no_store)
     check("no store fallback", pn.locator(".tile").count() == 1); pn.close()
+
+    # ---- 동영상 탭 일괄 저장 ----
+    msg = lambda key, *a: sw.evaluate("([k, a]) => chrome.i18n.getMessage(k, a)", [key, list(a)])
+    vp = ctx.new_page(); vp.goto("https://x.com/vids/media?filter=video"); vp.wait_for_timeout(800)
+    def run_vids():
+        bulk(vp); check("video count shown", msg("xCollectingVideo", "4") and msg("xCollectingVideo", "4") in vp.locator("#__isa_x").inner_text())
+    pn = panel_after(run_vids)
+    check("videos only", pn.locator(".tile").count() == 4)
+    check("video tile", msg("pVideo") in pn.locator(".tile").first.inner_text() and "1280 x 720" in pn.locator(".tile").first.inner_text())
+    check("poster preview", pn.locator(".tile img").first.get_attribute("src").endswith("/B1.jpg"))
+    pn.click("#save"); pn.wait_for_timeout(6000)
+    names = [f.split()[0] for f in page.evaluate(LIST, None)]
+    check("videos saved as mp4", all(n in names for n in ["b1.mp4", "b2.mp4", "bgif.mp4"]) and "b3.mp4" not in names)
+    check("best quality in bulk", 50_000 in sizes().values() and 1_000 not in sizes().values())
+    check("failed video reported", msg("pFailed", "1") in pn.inner_text("#status"))
+    pn.close()
+    # 같은 프로필의 사진 탭에서는 사진만 나온다
+    vp.goto("https://x.com/vids/media"); vp.wait_for_timeout(1500)
+    pn = panel_after(lambda: bulk(vp))
+    check("photo tab still photos", pn.locator(".tile").count() == 1 and "VP1" in pn.locator(".tile img").first.get_attribute("src"))
+    pn.close()
 
     # 팝업 버튼은 X 탭에서만 보인다
     def popup_hidden(pg):

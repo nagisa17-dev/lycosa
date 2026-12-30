@@ -346,5 +346,11 @@
  },
  "pPickDir": {
   "message": "Choose another folder…"
+ },
+ "xCollectingVideo": {
+  "message": "Lycosa: $1 videos collected"
+ },
+ "pVideo": {
+  "message": "Video"
  }
 }

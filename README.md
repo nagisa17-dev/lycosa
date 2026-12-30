@@ -21,7 +21,7 @@ No build step, no dependencies, no network calls of its own. The UI is in Englis
 - **Markdown export.** Saves or copies the page (or the current selection) as Markdown.
 - **Re-enable right-click, selection and copy.** Per site, toggled with `Alt+1`.
 - **User-Agent switcher.** Pick from editable templates, per site or for all sites.
-- **X (Twitter) extras.** Saves X images at original size, saves X videos as MP4 from the right-click menu, and bulk-saves the photos of a profile's Media tab by scrolling it for you. Also opens profiles on All posts and Photos instead of X's defaults. Each part can be turned off in the options.
+- **X (Twitter) extras.** Saves X images at original size, saves X videos as MP4 from the right-click menu, and bulk-saves the photos (or, on the Videos filter, the videos) of a profile's Media tab by scrolling it for you. Also opens profiles on All posts and Photos instead of X's defaults. Each part can be turned off in the options.
 
 ## Install
 
@@ -53,7 +53,7 @@ On x.com the X features read the responses X itself has already loaded, inside t
 - Sites that detect mobile devices by screen size or touch support may ignore the User-Agent change.
 - Converting animated images to another format keeps only the first frame.
 - X features depend on how X's site works today and may stop working when X changes. Reload X tabs that were open before the extension was installed or the X option was turned on.
-- X bulk save only covers what the Media tab loads while scrolling, and stops at 2000 photos. Photos from other accounts can slip in right after switching tabs; untick them in the panel. Videos are saved one at a time, and videos without an MP4 version (live streams) are not supported.
+- X bulk save only covers what the Media tab loads while scrolling, and stops at 2000 items. It collects photos on the Photos filter and videos on the Videos filter, one kind per run. Photos from other accounts can slip in right after switching tabs; untick them in the panel. Videos are saved one at a time, and videos without an MP4 version (live streams) are not supported.
 - On X videos the browser's right-click menu replaces X's own video menu while the X option is on.
 - The X tab defaults rewrite profile addresses (`/{user}` to `/{user}/all`, `/{user}/media` to `/{user}/media?filter=photo`). If X answers that the page does not exist, Lycosa reverts and pauses that rewrite for 30 minutes. A choice you make in X's own dropdown is left alone.
 
@@ -100,7 +100,7 @@ MIT. See [LICENSE](LICENSE).
 - 이미지 우클릭: 자동 형식/PNG/JPG/WebP/원본 저장, 등록한 다른 폴더에 저장, 폴더를 골라 저장.
 - 페이지 우클릭: 하위 이미지 일괄 저장, 하위 이미지 주소 복사, 이미지 선택 패널, 전체 페이지 캡처, 선택 영역 캡처, Markdown 저장.
 - 툴바 아이콘: 캡처(형식 선택), 이미지 선택 패널, Markdown 저장/복사, 드래그/우클릭 해제, User-Agent, 설정.
-- X(x.com): 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4), 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장"(자동으로 스크롤하며 사진을 모아 선택 패널에 표시, 최대 2000장). X 가 받아온 응답을 페이지 안에서 읽기만 하며 X 로 따로 요청을 보내지 않습니다. 옵션의 "X 기능 사용" 으로 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
+- X(x.com): 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4), 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장"(자동으로 스크롤하며 사진을 모아 선택 패널에 표시, 최대 2000장. 미디어 탭의 [동영상]에서 실행하면 동영상을 모아 mp4 로 저장). X 가 받아온 응답을 페이지 안에서 읽기만 하며 X 로 따로 요청을 보내지 않습니다. 옵션의 "X 기능 사용" 으로 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
 - X 프로필: 게시물 탭은 [전체], 미디어 탭은 [사진]으로 열립니다. 드롭다운에서 직접 고른 것은 그대로 두며, 옵션에서 각각 끌 수 있습니다.
 - 이미지 선택 패널: "저장 위치" 에서 등록한 폴더를 골라 저장할 수 있습니다. 등록한 폴더를 고르면 기본 폴더는 바뀌지 않습니다.
 - 단축키: Alt+1 드래그/우클릭 해제, Alt+2 마우스가 올라간 이미지 저장. `chrome://extensions/shortcuts` 에서 변경.

@@ -31,9 +31,10 @@
     }
   }
 
-  const photoCount = (path) => {
-    let n = 0;
-    for (const it of items.values()) if (it.path === path) n += it.media.filter((m) => m.type === 'photo').length;
+  // 그 경로에서 받은 사진과 동영상의 수
+  const counts = (path) => {
+    const n = { photo: 0, video: 0 };
+    for (const it of items.values()) if (it.path === path) for (const m of it.media) n[m.type === 'photo' ? 'photo' : 'video']++;
     return n;
   };
 
@@ -53,7 +54,7 @@
       if (items.size <= MAX) break;
       if (it.path !== path) items.delete(key);
     }
-    dispatchEvent(new CustomEvent('isa-x-count', { detail: photoCount(path) }));
+    dispatchEvent(new CustomEvent('isa-x-count', { detail: counts(path) }));
   }
 
   // 읽는 중의 오류가 페이지로 새지 않게 한다

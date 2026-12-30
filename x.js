@@ -41,8 +41,11 @@ function xFind(hint) {
   return window.__isaX ? { media: window.__isaX.find(hint) } : null;
 }
 
-// 받는 동안 배지에 진행률을 보여 준다. 확장 API 호출이라 긴 다운로드 중 서비스 워커가 잠들지 않게 하는 역할도 한다
-async function fetchVideo(url) {
+// 가장 높은 화질의 mp4. 없으면 undefined
+const bestVariant = (media) => media.variants.reduce((a, b) => (b.bitrate > a.bitrate ? b : a), media.variants[0]);
+
+// 받는 동안 배지에 진행률(label 을 주면 그 글자)을 보여 준다. 확장 API 호출이라 긴 다운로드 중 서비스 워커가 잠들지 않게 하는 역할도 한다
+export async function fetchVideo(url, label) {
   const res = await fetch(url, { credentials: 'include' });
   if (!res.ok) throw new Error(t('eFetch'));
   const total = Number(res.headers.get('content-length')) || 0;
@@ -58,7 +61,7 @@ async function fetchVideo(url) {
     chunks.push(value);
     got += value.length;
     // 길이를 모르면 진행 중이라는 표시만 한다
-    const text = total ? `${Math.floor(got * 100 / total)}%` : '...';
+    const text = label || (total ? `${Math.floor(got * 100 / total)}%` : '...');
     if (text !== shown || Date.now() - touched > 20000) {
       // 표시가 그대로여도 20초마다 한 번은 확장 API 를 불러 서비스 워커가 잠들지 않게 한다
       await chrome.action.setBadgeText({ text: shown = text });
@@ -76,7 +79,7 @@ export async function saveXVideo(info, tab) {
   if (hint.reload) throw new Error(t('eXReload'));
   const [{ result: found }] = await chrome.scripting.executeScript({ target: { tabId: tab.id, frameIds }, world: 'MAIN', args: [hint], func: xFind });
   if (!found) throw new Error(t('eXReload'));
-  const best = found.media?.variants.reduce((a, b) => (b.bitrate > a.bitrate ? b : a), found.media.variants[0]);
+  const best = found.media && bestVariant(found.media);
   if (!best) throw new Error(t('eXNoVideo'));
   const settings = await getSettings();
   const blob = await fetchVideo(best.url);
@@ -85,13 +88,14 @@ export async function saveXVideo(info, tab) {
   else chrome.action.setBadgeText({ text: '' });
 }
 
-// 일괄 수집: 스크롤 간격, 페이지 높이가 이만큼 연속으로 그대로면 끝, 사진이 이만큼 모이면 멈춤
+// 일괄 수집: 스크롤 간격, 페이지 높이가 이만큼 연속으로 그대로면 끝, 이만큼 모이면 멈춤
 const SCROLL_MS = 1500;
 const IDLE_ROUNDS = 3;
 const PHOTO_LIMIT = 2000;
 
-export const openXPanel = (tabId, path) =>
-  chrome.windows.create({ url: `panel.html?tab=${tabId}&x=1&path=${encodeURIComponent(path)}`, type: 'popup', width: 900, height: 700, focused: true });
+// kind: 'photo' 또는 'video'
+export const openXPanel = (tabId, path, kind) =>
+  chrome.windows.create({ url: `panel.html?tab=${tabId}&x=1&kind=${kind}&path=${encodeURIComponent(path)}`, type: 'popup', width: 900, height: 700, focused: true });
 
 // 페이지 세계에서 실행되는 함수: 그 경로에서 받은 항목. 보관소가 없으면 null
 function xList(path) {
@@ -103,21 +107,24 @@ async function readStore(tab, path) {
   return result;
 }
 
-// path(없으면 탭의 현재 경로)에서 받은 사진. 저장은 원본 주소, 미리보기는 작은 주소를 쓴다. 없으면 null
-export async function listXPhotos(tab, path) {
+// path(없으면 탭의 현재 경로)에서 받은 사진 또는 동영상(kind). 없으면 null
+// 사진: 저장은 원본 주소, 미리보기는 작은 주소. 동영상: 저장은 가장 높은 화질의 mp4, 미리보기는 대표 이미지
+export async function listXMedia(tab, path, kind) {
+  const video = kind === 'video';
   const meta = {};
   for (const item of (await readStore(tab, path)) || []) {
     for (const m of item.media) {
-      const url = m.type === 'photo' && xOrigUrl(m.url);
-      if (url) meta[url] = { thumb: xSizedUrl(m.url, 'small'), w: m.w, h: m.h };
+      if ((m.type !== 'photo') !== video) continue;
+      const url = video ? bestVariant(m)?.url : xOrigUrl(m.url);
+      if (url) meta[url] = { thumb: video ? m.url : xSizedUrl(m.url, 'small'), w: m.w, h: m.h };
     }
   }
   const urls = Object.keys(meta);
-  return urls.length ? { urls, meta } : null;
+  return urls.length ? { urls, meta, video } : null;
 }
 
 // 페이지 안에서 실행되는 함수: 진행 표시를 띄우고 끝까지(또는 멈출 때까지) 자동으로 스크롤한다
-function xCollect(label, doneLabel, count, ms, idleRounds, limit) {
+function xCollect(label, doneLabel, kind, count, ms, idleRounds, limit) {
   if (document.getElementById('__isa_x')) return;
   const start = location.pathname;
   const box = document.createElement('div');
@@ -132,7 +139,7 @@ function xCollect(label, doneLabel, count, ms, idleRounds, limit) {
 
   const show = () => { text.textContent = label.replace('{n}', count); };
   const onCount = (e) => {
-    count = e.detail;
+    count = e.detail[kind];
     show();
   };
   addEventListener('isa-x-count', onCount);
@@ -144,7 +151,7 @@ function xCollect(label, doneLabel, count, ms, idleRounds, limit) {
     clearInterval(timer);
     removeEventListener('isa-x-count', onCount);
     box.remove();
-    chrome.runtime.sendMessage({ type: 'x-collected', path: start });
+    chrome.runtime.sendMessage({ type: 'x-collected', path: start, kind });
   };
   done.onclick = finish;
   const timer = setInterval(() => {
@@ -157,17 +164,19 @@ function xCollect(label, doneLabel, count, ms, idleRounds, limit) {
   }, ms);
 }
 
-// 프로필 미디어탭에서 스크롤하며 사진을 모은다. 끝나면 페이지가 x-collected 를 보내고 선택 패널이 열린다
+// 프로필 미디어탭에서 스크롤하며 사진(동영상 탭이면 동영상)을 모은다. 끝나면 페이지가 x-collected 를 보내고 선택 패널이 열린다
 export async function startXBulk(tab) {
-  const path = new URL(tab.url).pathname;
+  const url = new URL(tab.url);
+  const path = url.pathname;
   if (!/^\/[^/]+\/media\/?$/.test(path)) throw new Error(t('eXNotMedia'));
+  const kind = url.searchParams.get('filter') === 'video' ? 'video' : 'photo';
   const store = await readStore(tab, path);
   // 보관소가 없는 탭(모듈을 켜기 전에 열린 탭)은 스크롤해도 모을 수 없으므로 바로 기존 패널로 넘긴다
-  if (!store) return openXPanel(tab.id, path);
-  const count = store.reduce((n, item) => n + item.media.filter((m) => m.type === 'photo').length, 0);
+  if (!store) return openXPanel(tab.id, path, kind);
+  const count = store.reduce((n, item) => n + item.media.filter((m) => (m.type === 'photo') === (kind === 'photo')).length, 0);
   await chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    args: [t('xCollecting', '{n}'), t('xDone'), count, SCROLL_MS, IDLE_ROUNDS, PHOTO_LIMIT],
+    args: [t(kind === 'video' ? 'xCollectingVideo' : 'xCollecting', '{n}'), t('xDone'), kind, count, SCROLL_MS, IDLE_ROUNDS, PHOTO_LIMIT],
     func: xCollect
   });
 }

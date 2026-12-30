@@ -6,7 +6,7 @@ import {
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
 import { syncUa } from './ua.js';
-import { syncX, saveXVideo, startXBulk, listXPhotos, openXPanel } from './x.js';
+import { syncX, saveXVideo, startXBulk, listXMedia, fetchVideo, openXPanel } from './x.js';
 import { t } from './common.js';
 
 let menuChain = Promise.resolve();
@@ -242,8 +242,8 @@ async function collect(tabId, frameId, whole, minSize, copy) {
 const NONE = t('eNone');
 
 // 여러 주소를 자동 형식으로 고정 폴더에 저장한다 (저장 방식 설정과 무관하게 폴더에 저장)
-// page: { tabId, frameId, url, title }. dirIndex: 저장할 등록 폴더 (없으면 기본 폴더)
-async function saveUrls(urls, page, dirIndex) {
+// page: { tabId, frameId, url, title }. dirIndex: 저장할 등록 폴더 (없으면 기본 폴더). video: urls 가 X 동영상(mp4)이다
+async function saveUrls(urls, page, dirIndex, video) {
   const settings = await getSettings();
   const dir = await grantedDir({ ...settings, activeDir: dirIndex ?? settings.activeDir });
   const sub = subFolder(settings, page);
@@ -254,7 +254,9 @@ async function saveUrls(urls, page, dirIndex) {
     chrome.action.setBadgeBackgroundColor({ color: 'gray' });
     await chrome.action.setBadgeText({ text: `${i + 1}/${urls.length}` });
     try {
-      const job = await makeJob({ url, referer: page.url, tabId: page.tabId, frameId: page.frameId }, 'auto', settings);
+      const job = video
+        ? { blob: await fetchVideo(url, `${i + 1}/${urls.length}`), base: applyNameRule(settings.nameRule, baseName(url), page.url), ext: 'mp4' }
+        : await makeJob({ url, referer: page.url, tabId: page.tabId, frameId: page.frameId }, 'auto', settings);
       job.sub = sub;
       if (dir) await writeToDir(dir, job.base, job.ext, job.blob, job.sub);
       else pending.push(job);
@@ -347,7 +349,7 @@ async function toggleDragfree(tab) {
 
 // 이미지 선택 패널: 확장 창에서 원본 사이트 이미지를 미리보기로 띄우므로 Referer 를 페이지 주소로 맞춘다
 // x: X 미디어탭 일괄 수집에서 연 패널. path 경로에서 모은 사진이 있으면 그것을 돌려준다
-async function listImages(tab, x, path) {
+async function listImages(tab, x, path, kind) {
   await chrome.declarativeNetRequest.updateSessionRules({
     removeRuleIds: [2],
     addRules: [{
@@ -357,8 +359,8 @@ async function listImages(tab, x, path) {
       condition: { initiatorDomains: [chrome.runtime.id], resourceTypes: ['image'] }
     }]
   });
-  const photos = x && await listXPhotos(tab, path);
-  if (photos) return { ...photos, pageUrl: tab.url, title: tab.title };
+  const media = x && await listXMedia(tab, path, kind);
+  if (media) return { ...media, pageUrl: tab.url, title: tab.title };
   return { urls: await collect(tab.id, 0, true, 0, false), pageUrl: tab.url, title: tab.title };
 }
 
@@ -400,7 +402,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   }
   // X 미디어탭 수집이 끝났다: 모은 사진으로 선택 패널을 연다
   if (msg.type === 'x-collected') {
-    run(() => openXPanel(sender.tab.id, msg.path));
+    run(() => openXPanel(sender.tab.id, msg.path, msg.kind));
     return;
   }
   // 팝업이 UA 를 바꾼 뒤 탭을 새로고침하기 전에 규칙 반영이 끝나기를 기다린다
@@ -413,8 +415,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     (async () => {
       try {
         const tab = await chrome.tabs.get(msg.tabId);
-        if (msg.type === 'list-images') return sendResponse(await listImages(tab, msg.x, msg.path));
-        sendResponse(await saveUrls(msg.urls, { tabId: tab.id, frameId: 0, url: msg.pageUrl, title: msg.title }, msg.dir));
+        if (msg.type === 'list-images') return sendResponse(await listImages(tab, msg.x, msg.path, msg.kind));
+        sendResponse(await saveUrls(msg.urls, { tabId: tab.id, frameId: 0, url: msg.pageUrl, title: msg.title }, msg.dir, msg.video));
       } catch (e) {
         console.error(e);
         sendResponse(msg.type === 'list-images' ? { urls: [], error: e.message } : { saved: 0, failed: msg.urls.length, error: e.message });

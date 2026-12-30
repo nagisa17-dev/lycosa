@@ -346,5 +346,11 @@
  },
  "pPickDir": {
   "message": "다른 폴더 선택…"
+ },
+ "xCollectingVideo": {
+  "message": "Lycosa: 동영상 $1개 모음"
+ },
+ "pVideo": {
+  "message": "동영상"
  }
 }
