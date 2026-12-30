@@ -14,14 +14,14 @@ No build step, no dependencies, no network calls of its own. The UI is in Englis
 
 - **Save images in a chosen format.** Detects the real format from the file bytes and converts per a source-format table (default: AVIF and WebP become PNG). Right-click menu: auto, PNG, JPG, WebP, original.
 - **Save location that sticks.** Writes straight into folders you register (File System Access API), with no dialog. Several folders can be registered and picked from the right-click menu. A classic save dialog mode is also available.
-- **Bulk save and URL copy.** Save or copy the URLs of every image under the element you right-clicked, or open the image picker panel to filter by size and choose.
+- **Bulk save and URL copy.** Save or copy the URLs of every image under the element you right-clicked, or open the image picker panel to filter by size, choose, and pick which registered folder to save into.
 - **Original-resolution fetch.** Rewrites thumbnail URLs with editable regex rules and falls back to the original URL when that fails.
 - **File name rules and subfolders.** `{name}`, `{n}`, `{date}`, `{host}`; optional subfolder per page title or domain.
 - **Page capture.** Full page, visible area, or a dragged region, saved as PNG, JPG or PDF.
 - **Markdown export.** Saves or copies the page (or the current selection) as Markdown.
 - **Re-enable right-click, selection and copy.** Per site, toggled with `Alt+1`.
 - **User-Agent switcher.** Pick from editable templates, per site or for all sites.
-- **X (Twitter) extras.** Saves X images at original size, saves X videos as MP4 from the right-click menu, and bulk-saves the photos of a profile's Media tab by scrolling it for you. Can be turned off in the options.
+- **X (Twitter) extras.** Saves X images at original size, saves X videos as MP4 from the right-click menu, and bulk-saves the photos of a profile's Media tab by scrolling it for you. Also opens profiles on All posts and Photos instead of X's defaults. Each part can be turned off in the options.
 
 ## Install
 
@@ -55,6 +55,7 @@ On x.com the X features read the responses X itself has already loaded, inside t
 - X features depend on how X's site works today and may stop working when X changes. Reload X tabs that were open before the extension was installed or the X option was turned on.
 - X bulk save only covers what the Media tab loads while scrolling, and stops at 2000 photos. Photos from other accounts can slip in right after switching tabs; untick them in the panel. Videos are saved one at a time, and videos without an MP4 version (live streams) are not supported.
 - On X videos the browser's right-click menu replaces X's own video menu while the X option is on.
+- The X tab defaults rewrite profile addresses (`/{user}` to `/{user}/all`, `/{user}/media` to `/{user}/media?filter=photo`). If X answers that the page does not exist, Lycosa reverts and pauses that rewrite for 30 minutes. A choice you make in X's own dropdown is left alone.
 
 ## Responsible use
 
@@ -79,6 +80,8 @@ Native folder and save dialogs cannot be automated, so the scripts use the origi
 
 MIT. See [LICENSE](LICENSE).
 
+`x-tabs.js` is adapted from [Photos First for X](https://github.com/stland6338/x-profile-tab-defaults) by tland, MIT License.
+
 ---
 
 ## 한국어
@@ -98,6 +101,8 @@ MIT. See [LICENSE](LICENSE).
 - 페이지 우클릭: 하위 이미지 일괄 저장, 하위 이미지 주소 복사, 이미지 선택 패널, 전체 페이지 캡처, 선택 영역 캡처, Markdown 저장.
 - 툴바 아이콘: 캡처(형식 선택), 이미지 선택 패널, Markdown 저장/복사, 드래그/우클릭 해제, User-Agent, 설정.
 - X(x.com): 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4), 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장"(자동으로 스크롤하며 사진을 모아 선택 패널에 표시, 최대 2000장). X 가 받아온 응답을 페이지 안에서 읽기만 하며 X 로 따로 요청을 보내지 않습니다. 옵션의 "X 기능 사용" 으로 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
+- X 프로필: 게시물 탭은 [전체], 미디어 탭은 [사진]으로 열립니다. 드롭다운에서 직접 고른 것은 그대로 두며, 옵션에서 각각 끌 수 있습니다.
+- 이미지 선택 패널: "저장 위치" 에서 등록한 폴더를 골라 저장할 수 있습니다. 기본 폴더는 바뀌지 않습니다.
 - 단축키: Alt+1 드래그/우클릭 해제, Alt+2 마우스가 올라간 이미지 저장. `chrome://extensions/shortcuts` 에서 변경.
 
 ### 저장 위치
