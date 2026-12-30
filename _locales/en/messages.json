@@ -340,5 +340,11 @@
  },
  "oXMediaPhoto": {
   "message": "Open the profile Media tab on Photos"
+ },
+ "pDir": {
+  "message": "Save to"
+ },
+ "pPickDir": {
+  "message": "Choose another folder…"
  }
 }

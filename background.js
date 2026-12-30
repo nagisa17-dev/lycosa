@@ -242,10 +242,10 @@ async function collect(tabId, frameId, whole, minSize, copy) {
 const NONE = t('eNone');
 
 // 여러 주소를 자동 형식으로 고정 폴더에 저장한다 (저장 방식 설정과 무관하게 폴더에 저장)
-// page: { tabId, frameId, url, title }
-async function saveUrls(urls, page) {
+// page: { tabId, frameId, url, title }. dirIndex: 저장할 등록 폴더 (없으면 기본 폴더)
+async function saveUrls(urls, page, dirIndex) {
   const settings = await getSettings();
-  const dir = await grantedDir(settings);
+  const dir = await grantedDir({ ...settings, activeDir: dirIndex ?? settings.activeDir });
   const sub = subFolder(settings, page);
   const pending = [];
   let failed = 0;
@@ -414,7 +414,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       try {
         const tab = await chrome.tabs.get(msg.tabId);
         if (msg.type === 'list-images') return sendResponse(await listImages(tab, msg.x, msg.path));
-        sendResponse(await saveUrls(msg.urls, { tabId: tab.id, frameId: 0, url: msg.pageUrl, title: msg.title }));
+        sendResponse(await saveUrls(msg.urls, { tabId: tab.id, frameId: 0, url: msg.pageUrl, title: msg.title }, msg.dir));
       } catch (e) {
         console.error(e);
         sendResponse(msg.type === 'list-images' ? { urls: [], error: e.message } : { saved: 0, failed: msg.urls.length, error: e.message });

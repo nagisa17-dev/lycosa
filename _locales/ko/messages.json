@@ -340,5 +340,11 @@
  },
  "oXMediaPhoto": {
   "message": "프로필의 미디어 탭을 [사진]으로 열기"
+ },
+ "pDir": {
+  "message": "저장 위치"
+ },
+ "pPickDir": {
+  "message": "다른 폴더 선택…"
  }
 }

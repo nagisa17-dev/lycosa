@@ -148,7 +148,8 @@ def serve():
 
 # 일반 사이트 대역 (X 가 아닌 페이지)
 plain = tempfile.mkdtemp()
-open(f"{plain}/g.html", "w", encoding="utf-8").write('<p id="g">plain</p>')
+open(f"{plain}/g.html", "w", encoding="utf-8").write('<p id="g">plain</p>' + "".join(
+    f'<img src="https://pbs.twimg.com/media/{n}?format=jpg&name=small" width=40 height=30>' for n in ("DIR1", "DIR2")))
 psrv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), type("P", (http.server.SimpleHTTPRequestHandler,), {
     "log_message": lambda *a: None, "__init__": lambda self, *a, **k: http.server.SimpleHTTPRequestHandler.__init__(self, *a, directory=plain, **k)}))
 threading.Thread(target=psrv.serve_forever, daemon=True).start()
@@ -387,6 +388,31 @@ with sync_playwright() as p:
     check("off with module", go("/gina") == "/gina")
     page.check("#xModule"); page.wait_for_timeout(500)
     ap.close()
+
+    # ---- 일괄 저장 폴더 선택 ----
+    page.evaluate("""async () => { const m = await import('./common.js'); const root = await navigator.storage.getDirectory();
+      await m.addDir(await root.getDirectoryHandle('picked', {create:true})); await m.setActiveDir(0); }""")
+    active = lambda: page.evaluate("async () => (await (await import('./common.js')).getSettings()).activeDir")
+    pn = panel_after(lambda: click(gp, "panel"))
+    opts = pn.evaluate("[...document.querySelector('#dir').options].map(o => [o.value, o.text])")
+    check("folder list", [o[0] for o in opts] == ["0", "1", "pick"] and opts[1][1] == "picked")
+    check("default folder selected", pn.input_value("#dir") == "0")
+    pn.fill("#minSize", "0")   # 미리보기가 작은 주소라 기본 최소 크기에 걸린다
+    pn.select_option("#dir", "1"); pn.click("#save"); pn.wait_for_timeout(3000)
+    check("saved to chosen folder", [f.split()[0] for f in page.evaluate(LIST, "picked")] == ["DIR1.jpg", "DIR2.jpg"])
+    check("default folder unchanged", active() == 0)
+    # 다른 폴더 선택: 고른 폴더가 등록되고 그 폴더로 저장된다 (폴더 선택 창은 자동화할 수 없어 대역을 쓴다)
+    pn.evaluate("() => { window.showDirectoryPicker = async () => (await navigator.storage.getDirectory()).getDirectoryHandle('fresh', {create:true}); }")
+    pn.select_option("#dir", "pick"); pn.wait_for_timeout(800)
+    check("picked folder listed", pn.evaluate("(() => { const s = document.querySelector('#dir'); return [s.value, s.selectedOptions[0].text]; })()") == ["2", "fresh"])
+    pn.click("#save"); pn.wait_for_timeout(3000)
+    check("saved to picked folder", [f.split()[0] for f in page.evaluate(LIST, "fresh")] == ["DIR1.jpg", "DIR2.jpg"])
+    # 폴더 선택 창을 취소하면 고르기 전 값으로 돌아간다
+    pn.select_option("#dir", "1")
+    pn.evaluate("() => { window.showDirectoryPicker = async () => { throw new DOMException('cancel', 'AbortError'); }; }")
+    pn.select_option("#dir", "pick"); pn.wait_for_timeout(500)
+    check("cancel keeps selection", pn.input_value("#dir") == "1")
+    pn.close()
 
     ctx.close()
 

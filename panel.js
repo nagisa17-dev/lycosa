@@ -1,5 +1,5 @@
 // 페이지 이미지를 격자로 보여주고 골라서 저장하거나 주소를 복사하는 선택 패널
-import { getSettings, t, applyI18n } from './common.js';
+import { getSettings, getDirs, addDir, t, applyI18n } from './common.js';
 
 applyI18n();
 document.title = t('pTitle');
@@ -62,6 +62,34 @@ function setAll(checked) {
   count();
 }
 
+// 저장 위치: 등록한 폴더 중에서 고른다. 고른 폴더는 이 패널의 저장에만 쓰고 기본 폴더는 바꾸지 않는다
+let dirs = await getDirs();
+let chosen = String((await getSettings()).activeDir);
+function showDirs() {
+  $('dir').replaceChildren(...dirs.map((d, i) => new Option(d.name, i)), new Option(t('pPickDir'), 'pick'));
+  $('dir').value = dirs.length ? chosen : 'pick';
+}
+showDirs();
+
+// 새 폴더를 골라 등록한다. 등록되면 true
+async function pickDir() {
+  try {
+    chosen = String(await addDir(await showDirectoryPicker({ id: 'imgsave', mode: 'readwrite' })));
+    dirs = await getDirs();
+    return true;
+  } catch (e) {
+    if (e.name !== 'AbortError') $('status').textContent = e.message;
+    return false;
+  } finally {
+    showDirs();
+  }
+}
+
+$('dir').onchange = () => {
+  if ($('dir').value === 'pick') pickDir();
+  else chosen = $('dir').value;
+};
+
 $('minSize').oninput = filter;
 $('all').onclick = () => setAll(true);
 $('none').onclick = () => setAll(false);
@@ -69,9 +97,17 @@ $('none').onclick = () => setAll(false);
 $('save').onclick = async () => {
   const list = selected();
   if (!list.length) return;
+  // 등록한 폴더가 없으면 여기서 고르게 한다
+  if (!dirs.length && !(await pickDir())) return;
+  // 폴더 권한이 풀려 있으면 이 클릭으로 다시 허용받는다
+  const dir = dirs[chosen];
+  if ((await dir.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') {
+    $('status').textContent = t('sDenied');
+    return;
+  }
   $('save').disabled = true;
   $('status').textContent = t('pSaving');
-  const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title });
+  const res = await chrome.runtime.sendMessage({ type: 'save-urls', urls: list, tabId, pageUrl, title, dir: Number(chosen) });
   $('save').disabled = false;
   $('status').textContent = t('pSaved', res.saved)
     + (res.failed ? `, ${t('pFailed', res.failed)}` : '')
