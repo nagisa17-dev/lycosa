@@ -6,6 +6,7 @@ import {
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
 import { syncUa } from './ua.js';
+import { syncX } from './x.js';
 import { t } from './common.js';
 
 let menuChain = Promise.resolve();
@@ -47,6 +48,7 @@ function buildMenus() {
 chrome.runtime.onInstalled.addListener(() => {
   buildMenus();
   syncUa();
+  syncX();
 });
 
 // UA 설정이 바뀌면 요청 헤더 규칙을 다시 만든다
@@ -54,6 +56,10 @@ chrome.storage.onChanged.addListener((changes) => {
   const { oldValue = {}, newValue = {} } = changes.settings || {};
   const key = (s) => JSON.stringify([s.uaSites, s.uaGlobal]);
   if (key(oldValue) !== key(newValue)) syncUa();
+  if (oldValue.xModule !== newValue.xModule) {
+    syncX();
+    buildMenus();
+  }
 });
 
 const head = async (blob) => new Uint8Array(await blob.slice(0, 512).arrayBuffer());

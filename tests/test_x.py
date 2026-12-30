@@ -21,6 +21,44 @@ BIG, SMALL = jpeg(400, 300), jpeg(40, 30)
 PAGES = {}
 API = {}
 
+# 실제 X 응답과 같은 모양으로 직접 만든 자료 (rest_id + media_entities2, 한 건은 옛 모양)
+def photo(name, w=800, h=600):
+    return {"id_str": "9", "type": "photo", "media_url_https": f"https://pbs.twimg.com/media/{name}.jpg", "original_info": {"width": w, "height": h}}
+def video(thumb, variants, kind="video"):
+    vs = [{"content_type": "application/x-mpegURL", "url": "https://video.twimg.com/v/pl/a.m3u8"}]
+    vs += [{"content_type": "video/mp4", "bitrate": b, "url": f"https://video.twimg.com/v/{u}.mp4"} for b, u in variants]
+    return {"id_str": "9", "type": kind, "media_url_https": thumb, "original_info": {"width": 1280, "height": 720}, "video_info": {"variants": vs}}
+def tweet(tid, media):
+    t = {"__typename": "Tweet", "rest_id": tid, "core": {"user_results": {"result": {"rest_id": "77"}}}}
+    if media: t["media_entities2"] = media
+    return {"item": {"itemContent": {"tweet_results": {"result": t}}}}
+def old_tweet(tid, media):
+    return {"item": {"itemContent": {"tweet_results": {"result": {"rest_id": tid, "legacy": {"id_str": tid, "entities": {"media": media[:1]}, "extended_entities": {"media": media}}}}}}}
+def api(path, tweets):
+    API[path] = ("application/json", json.dumps({"data": {"user": {"timeline": {"instructions": [{"module_items": tweets}]}}}}).encode())
+
+V1 = "https://pbs.twimg.com/ext_tw_video_thumb/9/pu/img/V1.jpg"
+api("/graphql/q1/UserMedia?p=1", [
+    tweet("1001", [photo("P1"), photo("P2")]),
+    tweet("1002", [video(V1, [(256000, "320x180/lo"), (2176000, "1280x720/hi")])])])
+api("/graphql/q1/UserMedia?p=2", [
+    old_tweet("1003", [photo("P3")]),
+    tweet("1004", [video("https://pbs.twimg.com/tweet_video_thumb/G1.jpg", [(0, "gif")], "animated_gif")]),
+    tweet("1005", [])])
+API["/graphql/q1/Broken"] = ("application/json", b'{"data": not json')
+API["/graphql/q1/Blob"] = ("application/json", b'{"rest_id":"1","media_entities2":[]}')
+LOAD = """
+const A = 'https://api.x.com/graphql/q1/';
+const xhr = (u, type) => new Promise((r) => { const x = new XMLHttpRequest(); x.open('GET', A + u); if (type) x.responseType = type;
+  x.onload = () => r(type ? x.response.size : x.responseText.length); x.send(); });
+const viaFetch = async (u) => (await (await fetch(A + u)).text()).length;
+"""
+PAGES["/tester/media"] = "<p id=log></p><script>" + LOAD + """
+(async () => { document.getElementById('log').textContent = [await xhr('UserMedia?p=1'), await viaFetch('UserMedia?p=2'),
+  await xhr('Broken'), await viaFetch('Broken'), await xhr('Blob', 'blob')].join(' '); })();
+</script>"""
+EXPECTED_LOG = " ".join(str(len(API["/graphql/q1/" + k][1])) for k in ["UserMedia?p=1", "UserMedia?p=2", "Broken", "Broken", "Blob"])
+
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, ctype, body):
@@ -126,6 +164,34 @@ with sync_playwright() as p:
     click(gp, "auto", "https://pbs.twimg.com/media/AAA?format=jpg&name=small")
     check("hires off", "AAA (1).jpg jpeg 40x30" in page.evaluate(LIST, None))
     page.check("#hires"); page.wait_for_timeout(300)
+
+    # ---- 응답 가로채기와 보관소 ----
+    xp = ctx.new_page(); xerrs = []
+    xp.on("pageerror", lambda e: xerrs.append(str(e)))
+    xp.goto("https://x.com/tester/media"); xp.wait_for_timeout(1000)
+    items = xp.evaluate("window.__isaX.list('/tester/media')")
+    check("store ids", [i["tweetId"] for i in items] == ["1001", "1002", "1003", "1004"])
+    check("photo urls", [m["url"] for m in items[0]["media"]] ==
+          ["https://pbs.twimg.com/media/P1.jpg", "https://pbs.twimg.com/media/P2.jpg"])
+    check("photo size", [items[0]["media"][0][k] for k in ("type", "w", "h")] == ["photo", 800, 600])
+    check("old shape", [m["url"] for m in items[2]["media"]] == ["https://pbs.twimg.com/media/P3.jpg"])
+    check("video variants mp4 only", [v["bitrate"] for v in items[1]["media"][0]["variants"]] == [256000, 2176000])
+    check("other path empty", xp.evaluate("window.__isaX.list('/tester')") == [])
+    check("find by poster", xp.evaluate(
+      "window.__isaX.find({poster:'https://pbs.twimg.com/ext_tw_video_thumb/9/pu/img/V1?name=small'}).type") == "video")
+    check("find by tweet", xp.evaluate("window.__isaX.find({tweetId:'1004'}).type") == "animated_gif")
+    check("find none", xp.evaluate("window.__isaX.find({tweetId:'1001'})") is None)
+    # 페이지는 원래 응답을 그대로 받고, 가로채기 오류가 페이지로 새지 않는다
+    check("page untouched", xp.inner_text("#log") == EXPECTED_LOG and xerrs == [])
+    # 다른 사이트에는 주입되지 않는다
+    check("not on other site", gp.evaluate("typeof window.__isaX") == "undefined")
+    # 끄면 새로고침 뒤 주입되지 않는다
+    page.uncheck("#xModule"); page.wait_for_timeout(500)
+    xp.reload(); xp.wait_for_timeout(500)
+    check("off", xp.evaluate("typeof window.__isaX") == "undefined")
+    page.check("#xModule"); page.wait_for_timeout(500)
+    xp.reload(); xp.wait_for_timeout(1000)
+    check("on again", len(xp.evaluate("window.__isaX.list('/tester/media')")) == 4)
 
     ctx.close()
 

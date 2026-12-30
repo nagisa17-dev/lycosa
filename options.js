@@ -116,6 +116,12 @@ $('hires').onchange = () => {
   persist();
 };
 
+$('xModule').checked = settings.xModule;
+$('xModule').onchange = () => {
+  settings.xModule = $('xModule').checked;
+  persist();
+};
+
 $('hiresRules').value = settings.hiresRules;
 $('hiresRules').onchange = () => {
   settings.hiresRules = $('hiresRules').value;

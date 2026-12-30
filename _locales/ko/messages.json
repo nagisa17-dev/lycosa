@@ -307,5 +307,11 @@
  },
  "sPickFolder": {
   "message": "저장 폴더 선택"
+ },
+ "oXTitle": {
+  "message": "X (Twitter)"
+ },
+ "oXModule": {
+  "message": "X 기능 사용: 원본 크기 이미지, 동영상 저장, 미디어탭 일괄 저장 (바꾼 뒤 열려 있는 X 탭은 새로고침)"
  }
 }

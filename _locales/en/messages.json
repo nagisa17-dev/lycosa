@@ -307,5 +307,11 @@
  },
  "sPickFolder": {
   "message": "Choose a folder"
+ },
+ "oXTitle": {
+  "message": "X (Twitter)"
+ },
+ "oXModule": {
+  "message": "Enable X features: original-size images, video saving, media tab bulk save (reload open X tabs after changing)"
  }
 }

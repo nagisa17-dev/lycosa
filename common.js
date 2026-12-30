@@ -45,7 +45,14 @@ export const DEFAULTS = {
   dragfreeHosts: [],
   uaTemplates: DEFAULT_UA,
   uaSites: {},
-  uaGlobal: ''
+  uaGlobal: '',
+  xModule: true
+};
+
+// X 전용 기능을 적용하는 주소
+export const X_MATCHES = ['*://x.com/*', '*://*.x.com/*', '*://twitter.com/*', '*://*.twitter.com/*'];
+export const isX = (url) => {
+  try { return /(^|\.)(x|twitter)\.com$/.test(new URL(url).hostname); } catch { return false; }
 };
 
 export const EXT = { png: 'png', jpeg: 'jpg', gif: 'gif', webp: 'webp', avif: 'avif', bmp: 'bmp', svg: 'svg' };
