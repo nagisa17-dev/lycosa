@@ -153,6 +153,19 @@ export function xSizedUrl(url, name) {
 
 export const xOrigUrl = (url) => xSizedUrl(url, 'orig');
 
+// 네이버 블로그 이미지(postfiles.pstatic.net)의 원본 주소. 네이버 이미지 주소가 아니면 null
+// 크기는 type 으로 정해지고, type 을 떼면 100px 짜리가 오므로 일반 규칙(쿼리 삭제)을 쓰면 안 된다
+export function naverOrigUrl(url) {
+  try {
+    const u = new URL(url);
+    if (u.hostname !== 'postfiles.pstatic.net') return null;
+    u.search = '?type=w3840';
+    return u.href;
+  } catch {
+    return null;
+  }
+}
+
 // 등록된 고정 폴더 목록 (v1.2 이전의 단일 폴더 설정을 이어받는다)
 export async function getDirs() {
   const dirs = await idbGet('dirs');

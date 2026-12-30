@@ -72,6 +72,7 @@ python tests/test_basic.py
 python tests/test_batch.py
 python tests/test_features.py
 python tests/test_x.py
+python tests/test_frames.py
 ```
 
 Native folder and save dialogs cannot be automated, so the scripts use the origin private file system as the target folder.

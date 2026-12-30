@@ -1,7 +1,7 @@
 // 우클릭 메뉴, 단축키, 팝업 요청을 받아 이미지 저장/캡처/Markdown/UA 기능으로 연결하는 서비스 워커
 import {
   EXT, getSettings, saveSettings, getDirs, detectFormat, convert,
-  baseName, applyNameRule, hiresUrl, xOrigUrl, writeToDir, sanitize, X_MATCHES
+  baseName, applyNameRule, hiresUrl, xOrigUrl, naverOrigUrl, writeToDir, sanitize, X_MATCHES
 } from './common.js';
 import { run, flashBadge, grantedDir, subFolder, openSaveWindow, deliver } from './sw-util.js';
 import { capture, captureRect } from './capture.js';
@@ -121,8 +121,8 @@ async function readAsDataUrl(url) {
 async function getSourceBlob(src, settings) {
   if (!src.url.startsWith('blob:')) {
     // 원본 해상도 주소를 먼저 시도하고, 실패하면 원래 주소로 받는다
-    // X 이미지는 일반 규칙(쿼리 삭제)이 맞지 않아 따로 바꾼다
-    const hi = settings.hires ? xOrigUrl(src.url) || hiresUrl(src.url, settings.hiresRules) : src.url;
+    // X 와 네이버 이미지는 일반 규칙(쿼리 삭제)이 맞지 않아 따로 바꾼다
+    const hi = settings.hires ? xOrigUrl(src.url) || naverOrigUrl(src.url) || hiresUrl(src.url, settings.hiresRules) : src.url;
     if (hi !== src.url) {
       const blob = await fetchAny(hi, src.referer);
       if (blob) return { blob, url: hi };
@@ -194,8 +194,10 @@ async function collectImageUrls(whole, minSize, copy) {
     const urls = [];
     const imgs = root.matches('img') ? [root] : [...root.querySelectorAll('img')];
     for (const img of imgs) {
-      if (img.naturalWidth && (img.naturalWidth < minSize || img.naturalHeight < minSize)) continue;
-      const u = img.currentSrc || img.src || img.dataset.src || img.dataset.original;
+      // 지연 로딩: 스크롤 전에는 src 가 작은 미리보기이고 진짜 주소는 data-lazy-src 에 있다. 이때는 미리보기 크기로 거르지 않는다
+      const lazy = img.dataset.lazySrc;
+      if (!lazy && img.naturalWidth && (img.naturalWidth < minSize || img.naturalHeight < minSize)) continue;
+      const u = lazy || img.currentSrc || img.src || img.dataset.src || img.dataset.original;
       // 주소가 잘못된 img 하나 때문에 전체가 실패하지 않게 한다
       try {
         if (u && !u.startsWith('data:')) urls.push(new URL(u, location.href).href);
@@ -230,13 +232,14 @@ async function collectImageUrls(whole, minSize, copy) {
   return urls;
 }
 
+// frameId 가 null 이면 모든 프레임에서 모은다 (본문이 프레임 안에 있는 페이지)
 async function collect(tabId, frameId, whole, minSize, copy) {
-  const [{ result }] = await chrome.scripting.executeScript({
-    target: { tabId, frameIds: [frameId] },
+  const results = await chrome.scripting.executeScript({
+    target: frameId == null ? { tabId, allFrames: true } : { tabId, frameIds: [frameId] },
     args: [whole, minSize, copy],
     func: collectImageUrls
   });
-  return result || [];
+  return [...new Set(results.flatMap((r) => r.result || []))];
 }
 
 const NONE = t('eNone');
@@ -361,7 +364,7 @@ async function listImages(tab, x, path, kind) {
   });
   const media = x && await listXMedia(tab, path, kind);
   if (media) return { ...media, pageUrl: tab.url, title: tab.title };
-  return { urls: await collect(tab.id, 0, true, 0, false), pageUrl: tab.url, title: tab.title };
+  return { urls: await collect(tab.id, null, true, 0, false), pageUrl: tab.url, title: tab.title };
 }
 
 const openPanel = (tab) => chrome.windows.create({ url: `panel.html?tab=${tab.id}`, type: 'popup', width: 900, height: 700, focused: true });
