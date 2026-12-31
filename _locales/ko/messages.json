@@ -164,6 +164,15 @@
  "oDragHosts": {
   "message": "드래그/우클릭 해제 사이트"
  },
+ "oDragExclude": {
+  "message": "드래그/우클릭 해제 미적용 사이트"
+ },
+ "oDragExcludeNote": {
+  "message": "한 줄에 도메인 하나씩(예: example.com). 하위 도메인에도 적용됩니다. 위의 해제 사이트에 있어도 여기 적은 사이트가 우선하며, 단축키와 팝업으로도 켜지지 않습니다."
+ },
+ "eDragExcluded": {
+  "message": "드래그/우클릭 해제 미적용 사이트입니다. 설정에서 바꿀 수 있습니다."
+ },
  "oGranted": {
   "message": "허용됨"
  },

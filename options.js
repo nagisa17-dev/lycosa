@@ -161,10 +161,18 @@ $('resetUa').onclick = () => {
 
 function showHosts() {
   $('dragfreeHosts').value = settings.dragfreeHosts.join('\n');
+  $('dragfreeExclude').value = settings.dragfreeExclude.join('\n');
 }
 showHosts();
 $('dragfreeHosts').onchange = () => {
   settings.dragfreeHosts = $('dragfreeHosts').value.split('\n').map((h) => h.trim()).filter(Boolean);
+  persist();
+};
+// 주소를 통째로 붙여 넣어도 도메인만 남긴다
+$('dragfreeExclude').onchange = () => {
+  settings.dragfreeExclude = $('dragfreeExclude').value.split('\n')
+    .map((h) => h.trim().toLowerCase().replace(/^[a-z]+:\/\//, '').replace(/[/:?#].*$/, '')).filter(Boolean);
+  showHosts();
   persist();
 };
 

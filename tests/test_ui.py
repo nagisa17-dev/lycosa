@@ -53,7 +53,7 @@ with sync_playwright() as p:
     check("save group", inside("gSave", ["dirs", "addDir", "subfolder", "nameRule"]) and opt.locator('#gSave input[name="mode"]').count() == 2)
     check("image group", inside("gImage", ["map", "quality", "hires", "hiresRules", "minSize"]))
     check("x group", inside("gX", ["xModule", "xPostsAll", "xMediaPhoto"]))
-    check("other group", inside("gEtc", ["captureFormat", "uaTemplates", "dragfreeHosts"]))
+    check("other group", inside("gEtc", ["captureFormat", "uaTemplates", "dragfreeHosts", "dragfreeExclude"]))
     check("group links", opt.evaluate("[...document.querySelectorAll('#nav a')].map(a => a.getAttribute('href'))") == ["#gSave", "#gImage", "#gX", "#gEtc"])
     check("group titles", all(opt.locator(f"#{g} > h2").inner_text().strip() for g in ["gSave", "gImage", "gX", "gEtc"]))
 

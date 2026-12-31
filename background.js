@@ -344,6 +344,7 @@ async function toggleDragfree(tab) {
   const settings = await getSettings();
   // 등록한 도메인은 하위 도메인에도 적용되므로 같은 기준으로 켜짐 여부를 본다
   const covers = (h) => host === h || host.endsWith(`.${h}`);
+  if (settings.dragfreeExclude.some(covers)) throw new Error(t('eDragExcluded'));
   const on = !settings.dragfreeHosts.some(covers);
   settings.dragfreeHosts = on ? [...settings.dragfreeHosts, host] : settings.dragfreeHosts.filter((h) => !covers(h));
   await saveSettings(settings);

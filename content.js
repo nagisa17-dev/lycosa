@@ -31,11 +31,14 @@ const sendXTabs = () => { if (xTabs) dispatchEvent(new CustomEvent('isa-x-tabs',
 addEventListener('isa-x-tabs-request', sendXTabs);
 
 // 등록한 도메인과 그 하위 도메인에 적용한다
-const matches = (hosts) => hosts.some((h) => location.hostname === h || location.hostname.endsWith(`.${h}`));
+const matches = (hosts, name = location.hostname) => hosts.some((h) => name === h || name.endsWith(`.${h}`));
+// 프레임 안이면 미적용 사이트인지 볼 때 맨 바깥 페이지의 도메인도 함께 본다
+const topHost = location.ancestorOrigins.length ? [...location.ancestorOrigins].at(-1).replace(/^.*:\/\/|:\d+$/g, '') : location.hostname;
 
 async function apply() {
   const { settings = {} } = await chrome.storage.local.get('settings');
-  free = matches(settings.dragfreeHosts || []);
+  const exclude = settings.dragfreeExclude || [];
+  free = matches(settings.dragfreeHosts || []) && !matches(exclude) && !matches(exclude, topHost);
   const x = settings.xModule !== false && matches(['x.com', 'twitter.com']);
   xVideo = x;
   if (matches(['x.com', 'twitter.com'])) {

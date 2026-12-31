@@ -164,6 +164,15 @@
  "oDragHosts": {
   "message": "Sites with right-click / selection unblocked"
  },
+ "oDragExclude": {
+  "message": "Sites where unblocking never applies"
+ },
+ "oDragExcludeNote": {
+  "message": "One domain per line (e.g. example.com). Subdomains are included. This list wins over the list above, and neither the shortcut nor the popup can turn unblocking on here."
+ },
+ "eDragExcluded": {
+  "message": "Unblocking is excluded on this site. You can change this in Settings."
+ },
  "oGranted": {
   "message": "allowed"
  },

@@ -43,6 +43,7 @@ export const DEFAULTS = {
   subfolder: 'none',
   minSize: 100,
   dragfreeHosts: [],
+  dragfreeExclude: [],
   uaTemplates: DEFAULT_UA,
   uaSites: {},
   uaGlobal: '',

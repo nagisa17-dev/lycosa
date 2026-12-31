@@ -69,7 +69,10 @@ if (!host) {
 
   // 등록한 도메인은 하위 도메인에도 적용된다
   const covers = (h) => host === h || host.endsWith(`.${h}`);
-  $('dragfree').checked = settings.dragfreeHosts.some(covers);
+  const excluded = settings.dragfreeExclude.some(covers);
+  $('dragfree').checked = !excluded && settings.dragfreeHosts.some(covers);
+  $('dragfree').disabled = excluded;
+  $('dragExcluded').hidden = !excluded;
   $('dragfree').onchange = () => change((s) => {
     const others = s.dragfreeHosts.filter((h) => !covers(h));
     s.dragfreeHosts = $('dragfree').checked ? [...others, host] : others;

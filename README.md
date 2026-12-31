@@ -83,7 +83,7 @@ On x.com the X features read the responses X itself has already loaded, inside t
 - The image picker panel collects from every frame, so images from ad or widget frames can appear too; the size filter removes most of them.
 - Naver Blog originals are fetched for `postfiles.pstatic.net` only; images on Naver's older image hosts are saved at the size the page shows.
 - Full-page capture stops at 50 screens, only follows the main document scroll, and may miss images that load lazily.
-- Unblocking does not remove transparent overlays placed over images.
+- Unblocking does not remove transparent overlays placed over images. Sites where it should never run can be listed in Settings.
 - Sites that detect mobile devices by screen size or touch support may ignore the User-Agent change.
 - Converting animated images to another format keeps only the first frame.
 - X features depend on how X's site works today and may stop working when X changes. Reload X tabs that were open before the extension was installed or the X option was turned on.
@@ -108,6 +108,7 @@ python tests/test_features.py
 python tests/test_x.py
 python tests/test_frames.py
 python tests/test_ui.py
+python tests/test_exclude.py
 ```
 
 Native folder and save dialogs cannot be automated, so the scripts use the origin private file system as the target folder.
@@ -139,6 +140,7 @@ MIT. See [LICENSE](LICENSE).
 - **이미지 선택 패널:** 페이지의 이미지를 모두 보여 줍니다. 네이버 블로그처럼 본문이 프레임 안에 있는 페이지와 스크롤 전의 지연 로딩 이미지도 모읍니다. 최소 크기로 거르고, Shift+클릭으로 범위를 선택하고, "저장 위치" 에서 등록한 폴더를 골라 저장합니다(등록한 폴더를 고르면 기본 폴더는 바뀌지 않습니다).
 - **원본 해상도:** 썸네일 주소를 규칙으로 원본 주소로 바꿔 받습니다. X 와 네이버 블로그 이미지는 따로 처리합니다.
 - **X(x.com):** 이미지는 원본 크기로 저장됩니다. 동영상 위에서 우클릭하면 "X 동영상 저장"(가장 높은 화질의 mp4). 프로필 미디어탭에서 우클릭 또는 툴바 아이콘으로 "X 미디어탭 일괄 저장": 자동으로 스크롤하며 [사진]에서는 사진을, [동영상]에서는 동영상을 모아 선택 패널에 보여 줍니다(최대 2000개). 프로필의 게시물 탭은 [전체], 미디어 탭은 [사진]으로 열리며 드롭다운에서 직접 고른 것은 그대로 둡니다. X 가 받아온 응답을 페이지 안에서 읽기만 하고 X 로 따로 요청을 보내지 않습니다. 옵션에서 각각 끌 수 있고, 켜기 전에 열려 있던 X 탭은 새로고침해야 합니다. X 가 바뀌면 동작하지 않을 수 있습니다.
+- **해제 미적용 사이트:** 설정의 기타 묶음에 도메인을 적으면 그 사이트에서는 드래그/우클릭 해제가 켜지지 않습니다.
 - **단축키:** Alt+1 드래그/우클릭 해제, Alt+2 마우스가 올라간 이미지 저장. `chrome://extensions/shortcuts` 에서 변경.
 - 화면은 시스템의 밝은/어두운 설정을 따릅니다.
 
